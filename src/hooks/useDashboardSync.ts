@@ -81,8 +81,19 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
       const needsPartial = await needsTransactionSync(userId);
       if (needsPartial) {
         setIsSyncing(true);
-        await syncTransactions(userId, true);
-        setIsSyncing(false);
+        try {
+          await syncTransactions(userId, true);
+          const updatedTxSync = await AsyncStorage.getItem(
+            `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`,
+          );
+          if (updatedTxSync) {
+            setLastSyncTime(getRelativeTime(updatedTxSync));
+          }
+        } catch (error) {
+          logger.error('Dashboard Partial Sync Error:', error);
+        } finally {
+          setIsSyncing(false);
+        }
         onRefresh();
       }
     }
@@ -112,8 +123,10 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
 
   useEffect(() => {
     if (userId && checkedUserIdRef.current !== userId) {
-      checkedUserIdRef.current = userId;
+      // Mark as checked only when the timer fires, so a re-render during the
+      // delay cannot cancel the one sync check.
       const timer = setTimeout(() => {
+        checkedUserIdRef.current = userId;
         checkSyncStatus();
       }, 100);
       return () => clearTimeout(timer);

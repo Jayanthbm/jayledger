@@ -6,7 +6,9 @@ import { logger } from '../../utils/logger';
  */
 export const isOnline = async (): Promise<boolean> => {
   const state = await NetInfo.fetch();
-  return !!state.isConnected && !!state.isInternetReachable;
+  // On iOS `isInternetReachable` can be `null` while unknown. Only an explicit
+  // `false` means offline; otherwise let the request itself fail if needed.
+  return !!state.isConnected && state.isInternetReachable !== false;
 };
 
 /**
