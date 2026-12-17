@@ -5,6 +5,8 @@ interface UseAsyncOperationOptions<T> {
   onSuccess?: (data: T) => void;
   onError?: (error: unknown) => void;
   showErrorToast?: boolean;
+  /** When false the failure is propagated to the caller instead of being thrown again. */
+  rethrow?: boolean;
 }
 
 export const useAsyncOperation = <T, Args extends unknown[]>(
@@ -38,7 +40,10 @@ export const useAsyncOperation = <T, Args extends unknown[]>(
         if (optionsRef.current.onError) {
           optionsRef.current.onError(err);
         }
-        throw err;
+        if (optionsRef.current.rethrow !== false) {
+          throw err;
+        }
+        return undefined as unknown as T;
       } finally {
         setLoading(false);
       }

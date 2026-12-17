@@ -52,6 +52,7 @@ import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
 import { logger } from '@/utils/logger';
 import { NativeLoadingIndicator } from '@/components/common';
+import { EmptyState } from '@/components/common/EmptyState';
 
 const currentYearNum = new Date().getFullYear();
 
@@ -323,14 +324,19 @@ export default function BudgetsScreen() {
               }}
             />
           )}
-          contentContainerStyle={{ paddingBottom: Platform.OS === 'ios' ? 120 : 60 }}
+          contentContainerStyle={[styles.listContent, data.length === 0 && styles.listContentEmpty]}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <MaterialIcons name="account-balance-wallet" size={64} color={colors.border} />
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                No Budgets Found
-              </Text>
-            </View>
+            <EmptyState
+              icon="account-balance-wallet"
+              title="No budgets for this month"
+              subtitle="Set a monthly limit for a category and Jmoney will track what is left to spend."
+              actionLabel="Create Budget"
+              onAction={() => {
+                setEditingBudget(null);
+                setShowAddEdit(true);
+              }}
+              style={styles.emptyState}
+            />
           }
         />
       )}
@@ -399,7 +405,6 @@ export default function BudgetsScreen() {
         }}
         iconName="add"
         backgroundColor={colors.primary}
-        style={styles.fab}
         iconSize={32}
       />
     </View>
@@ -422,17 +427,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  emptyContainer: {
-    marginTop: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
+  listContent: {
+    // Room for the FAB so the last budget card is never covered.
+    paddingBottom: Platform.OS === 'ios' ? 120 : 96,
   },
-  emptyText: {
-    marginTop: 15,
-    fontSize: 16,
-    fontWeight: '600',
+  listContentEmpty: {
+    flexGrow: 1,
   },
-  fab: {
-    bottom: Platform.OS === 'ios' ? 100 : 24,
+  emptyState: {
+    flex: 1,
   },
 });

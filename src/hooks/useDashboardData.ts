@@ -31,6 +31,9 @@ export const useDashboardData = (userId: string | undefined) => {
   }, [userId]);
 
   const { execute: loadData, loading } = useAsyncOperation(fetchMetrics, {
+    // Pull-to-refresh awaits this; a failed fetch should settle the spinner, not
+    // surface as an unhandled rejection.
+    rethrow: false,
     onSuccess: (data) => {
       setMetrics(data);
     },
@@ -61,10 +64,16 @@ export const useDashboardData = (userId: string | undefined) => {
   const dailyLimitCalc = useMemo(() => calculateDailyLimit(metrics), [metrics]);
   const payDayInfo = useMemo(() => calculatePayDayInfo(), []);
 
+  /** Reloads metrics; resolves whether or not the fetch succeeded. */
+  const refresh = useCallback(async () => {
+    await loadData();
+  }, [loadData]);
+
   return {
     metrics,
     loading,
     loadData,
+    refresh,
     dailyLimitCalc,
     payDayInfo,
   };

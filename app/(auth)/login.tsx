@@ -13,12 +13,14 @@ import {
   StatusBar,
   ScrollView,
 } from 'react-native';
+import { useRef } from 'react';
 import { useAuth } from '@/store/AuthContext';
 import { useTheme } from '@/store/ThemeContext';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import appConfig from '../../app.json';
 import { useToast } from '@/store/ToastContext';
 import { NativeLoadingIndicator } from '@/components/common';
+import { useIsTablet } from '@/utils/layout';
 
 const { height } = Dimensions.get('window');
 
@@ -31,6 +33,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const isTablet = useIsTablet();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -67,7 +71,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={styles.innerContainer}>
+            <View style={[styles.innerContainer, isTablet && styles.innerContainerTablet]}>
               <View style={styles.headerArea}>
                 <Text style={[styles.titleText, { color: colors.text }]}>Jmoney</Text>
                 <Text style={[styles.subtitleText, { color: colors.textSecondary }]}>
@@ -88,19 +92,31 @@ export default function LoginScreen() {
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
+                    autoComplete="email"
+                    textContentType="username"
                     keyboardType="email-address"
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    blurOnSubmit={false}
+                    accessibilityLabel="Email"
                   />
                 </View>
 
                 <View style={[styles.inputBox, inputBackgroundStyle]}>
                   <Icon name="lock-outline" size={22} color="#A0AEC0" style={styles.inputIcon} />
                   <TextInput
+                    ref={passwordRef}
                     style={[styles.textInput, { color: colors.text }]}
                     placeholder="Password"
                     placeholderTextColor="#718096"
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
+                    autoComplete="password"
+                    textContentType="password"
+                    returnKeyType="go"
+                    onSubmitEditing={handleLogin}
+                    accessibilityLabel="Password"
                   />
                   <TouchableOpacity
                     onPress={() => setShowPassword(!showPassword)}
@@ -115,13 +131,20 @@ export default function LoginScreen() {
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.loginBtn, styles.loginBtnBlue]}
+                  style={[
+                    styles.loginBtn,
+                    { backgroundColor: colors.primary },
+                    loading && styles.loginBtnDisabled,
+                  ]}
                   onPress={handleLogin}
                   disabled={loading}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Log in"
+                  accessibilityState={{ disabled: loading, busy: loading }}
                 >
                   {loading ? (
-                    <NativeLoadingIndicator color="#121417" />
+                    <NativeLoadingIndicator color="#FFFFFF" />
                   ) : (
                     <Text style={styles.loginBtnText}>Login</Text>
                   )}
@@ -148,6 +171,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 32,
     justifyContent: 'center',
+  },
+  innerContainerTablet: {
+    // Keep the form at a readable width instead of stretching it across the iPad.
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
   },
   headerArea: {
     alignItems: 'center',
@@ -207,9 +236,9 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  loginBtnBlue: { backgroundColor: '#A0C4FF' },
+  loginBtnDisabled: { opacity: 0.7 },
   loginBtnText: {
-    color: '#002B5B',
+    color: '#FFFFFF',
     fontSize: 19,
     fontWeight: '700',
   },

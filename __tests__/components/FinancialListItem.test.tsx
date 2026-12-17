@@ -17,7 +17,15 @@ const mockColors = {
 };
 
 const ThemeProviderMock = ({ children }: { children: React.ReactNode }) => (
-  <ThemeContext.Provider value={{ colors: mockColors, isDark: false, toggleTheme: jest.fn() }}>
+  <ThemeContext.Provider
+    value={{
+      colors: mockColors,
+      isDark: false,
+      themeMode: 'system',
+      setThemeMode: jest.fn(),
+      toggleTheme: jest.fn(),
+    }}
+  >
     {children}
   </ThemeContext.Provider>
 );

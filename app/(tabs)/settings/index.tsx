@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
 import Icon from '@expo/vector-icons/MaterialIcons';
@@ -16,6 +9,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmationSheet } from '@/components/common/ConfirmationSheet';
 import { SettingRow } from '@/components/common/SettingRow';
 import { NativeSwitch } from '@/components/common/NativeSwitch';
+import { ThemeModeSelector } from '@/components/settings/ThemeModeSelector';
 
 import { useBiometrics } from '@/hooks/useBiometrics';
 import { useAppSettings } from '@/hooks/useAppSettings';
@@ -23,7 +17,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { loadHapticsSetting, setHapticsEnabled, triggerSelection } from '@/utils/haptics';
 
 export default function SettingsScreen() {
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors, themeMode, setThemeMode } = useTheme();
   const { session, signOut } = useAuth();
   const user = session?.user;
   const navigation = useNavigation();
@@ -79,13 +73,6 @@ export default function SettingsScreen() {
     });
   }, [navigation]);
 
-  const setAppTheme = (mode: 'Light' | 'Dark') => {
-    if ((mode === 'Light' && isDark) || (mode === 'Dark' && !isDark)) {
-      triggerSelection();
-      toggleTheme();
-    }
-  };
-
   const formatTime = (timeStr: string) => {
     if (!timeStr.includes(':')) return timeStr;
     const [h, m] = timeStr.split(':').map(Number);
@@ -116,54 +103,14 @@ export default function SettingsScreen() {
           <View
             style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <View style={styles.themeSelector}>
-              <TouchableOpacity
-                style={[
-                  styles.themeOption,
-                  !isDark && {
-                    backgroundColor: isDark ? colors.primary + '15' : colors.primary + '20',
-                  },
-                ]}
-                onPress={() => setAppTheme('Light')}
-              >
-                <Icon
-                  name="light-mode"
-                  size={20}
-                  color={!isDark ? colors.primary : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.themeOptionText,
-                    { color: !isDark ? colors.primary : colors.textSecondary },
-                  ]}
-                >
-                  Light
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.themeOption,
-                  isDark && {
-                    backgroundColor: isDark ? colors.primary + '15' : colors.primary + '20',
-                  },
-                ]}
-                onPress={() => setAppTheme('Dark')}
-              >
-                <Icon
-                  name="dark-mode"
-                  size={20}
-                  color={isDark ? colors.primary : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.themeOptionText,
-                    { color: isDark ? colors.primary : colors.textSecondary },
-                  ]}
-                >
-                  Dark
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <ThemeModeSelector
+              value={themeMode}
+              onChange={(mode) => {
+                if (mode === themeMode) return;
+                triggerSelection();
+                setThemeMode(mode);
+              }}
+            />
           </View>
 
           {/* Section: Preferences */}
@@ -476,20 +423,6 @@ const styles = StyleSheet.create({
   settingTitle: { fontSize: 16, fontWeight: '600' },
   settingValue: { fontSize: 13, marginTop: 2 },
   divider: { height: 1, marginLeft: 72 },
-
-  themeSelector: {
-    flexDirection: 'row',
-    padding: 8,
-  },
-  themeOption: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  themeOptionText: { fontSize: 14, fontWeight: 'bold', marginLeft: 8 },
 
   radioRow: {
     flexDirection: 'row',

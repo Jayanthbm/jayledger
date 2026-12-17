@@ -5,8 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '@/store/ThemeContext';
@@ -14,9 +14,13 @@ import Icon from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useNavigation } from 'expo-router';
 import { common } from '@/styles/common';
 import { logger } from '@/utils/logger';
+import { CONTENT_MAX_WIDTH } from '@/utils/layout';
 
-const { width } = Dimensions.get('window');
-const cardWidth = (width - 48) / 2;
+// Card width is computed from the live window so a rotated iPad re-flows the grid
+// instead of keeping the phone-sized columns captured at import time.
+const GRID_GAP = 16;
+const GRID_PADDING = 32;
+const gridColumnsFor = (width: number) => (width >= 900 ? 3 : 2);
 
 const reportsList = [
   {
@@ -103,7 +107,11 @@ export default function ReportsScreen() {
   const navigation = useNavigation();
   const router = useRouter();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const { width } = useWindowDimensions();
+  const columns = gridColumnsFor(width);
+  const cardWidth =
+    (Math.min(width, CONTENT_MAX_WIDTH * 2) - GRID_PADDING - GRID_GAP * (columns - 1)) / columns;
 
   const scrollToTop = useCallback(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -179,103 +187,106 @@ export default function ReportsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <View style={viewMode === 'grid' ? styles.grid : styles.list}>
-          {reportsList.map((item, idx) => (
-            <TouchableOpacity
-              key={idx}
-              style={[
-                viewMode === 'grid' ? styles.card : styles.listItem,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-              activeOpacity={0.7}
-              onPress={() => {
-                const view = item.view;
-                let screen: string;
-
-                switch (view) {
-                  case 'monthlyLivingCosts':
-                    screen = 'reports/living-costs';
-                    break;
-                  case 'subscriptionAndBills':
-                    screen = 'reports/subscription-bills';
-                    break;
-                  case 'summaryByPayee':
-                    screen = 'reports/payee-summary';
-                    break;
-                  case 'groups':
-                    screen = 'reports/group-summary';
-                    break;
-                  case 'summaryByCategory':
-                    screen = 'reports/category-summary';
-                    break;
-                  case 'monthlySummary':
-                    screen = 'reports/monthly-summary';
-                    break;
-                  case 'yearlySummary':
-                    screen = 'reports/yearly-summary';
-                    break;
-                  case 'transactionsByYear':
-                    screen = 'reports/yearly-category';
-                    break;
-                  case 'yearlyPayees':
-                    screen = 'reports/yearly-payee';
-                    break;
-                  case 'payees':
-                    screen = 'reports/payee-overview';
-                    break;
-                  case 'categories':
-                    screen = 'reports/category-overview';
-                    break;
-                  default:
-                    screen = 'reports/category-overview';
-                }
-
-                router.push({
-                  pathname: `/${screen}`,
-                  params: {
-                    reportType: item.view,
-                    title: item.title,
-                  },
-                });
-              }}
-            >
-              <View
+        {/* Keep the report grid to a readable measure on a wide iPad. */}
+        <View style={styles.contentInner}>
+          <View style={viewMode === 'grid' ? styles.grid : styles.list}>
+            {reportsList.map((item, idx) => (
+              <TouchableOpacity
+                key={idx}
                 style={[
-                  viewMode === 'grid' ? styles.iconBox : styles.listIconBox,
-                  { backgroundColor: item.color + '20' },
+                  viewMode === 'grid' ? [styles.card, { width: cardWidth }] : styles.listItem,
+                  { backgroundColor: colors.card, borderColor: colors.border },
                 ]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  const view = item.view;
+                  let screen: string;
+
+                  switch (view) {
+                    case 'monthlyLivingCosts':
+                      screen = 'reports/living-costs';
+                      break;
+                    case 'subscriptionAndBills':
+                      screen = 'reports/subscription-bills';
+                      break;
+                    case 'summaryByPayee':
+                      screen = 'reports/payee-summary';
+                      break;
+                    case 'groups':
+                      screen = 'reports/group-summary';
+                      break;
+                    case 'summaryByCategory':
+                      screen = 'reports/category-summary';
+                      break;
+                    case 'monthlySummary':
+                      screen = 'reports/monthly-summary';
+                      break;
+                    case 'yearlySummary':
+                      screen = 'reports/yearly-summary';
+                      break;
+                    case 'transactionsByYear':
+                      screen = 'reports/yearly-category';
+                      break;
+                    case 'yearlyPayees':
+                      screen = 'reports/yearly-payee';
+                      break;
+                    case 'payees':
+                      screen = 'reports/payee-overview';
+                      break;
+                    case 'categories':
+                      screen = 'reports/category-overview';
+                      break;
+                    default:
+                      screen = 'reports/category-overview';
+                  }
+
+                  router.push({
+                    pathname: `/${screen}`,
+                    params: {
+                      reportType: item.view,
+                      title: item.title,
+                    },
+                  });
+                }}
               >
-                <Icon
-                  name={item.icon as keyof typeof Icon.glyphMap}
-                  size={viewMode === 'grid' ? 28 : 22}
-                  color={item.color}
-                />
-              </View>
-              <View style={viewMode === 'grid' ? null : styles.listContent}>
-                <Text
+                <View
                   style={[
-                    viewMode === 'grid' ? styles.cardTitle : styles.listTitle,
-                    { color: colors.text },
+                    viewMode === 'grid' ? styles.iconBox : styles.listIconBox,
+                    { backgroundColor: item.color + '20' },
                   ]}
-                  numberOfLines={1}
                 >
-                  {item.title}
-                </Text>
-                <Text
-                  style={[
-                    viewMode === 'grid' ? styles.cardDesc : styles.listDesc,
-                    { color: colors.textSecondary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.description}
-                </Text>
-              </View>
-              {viewMode === 'list' && (
-                <Icon name="chevron-right" size={20} color={colors.textSecondary} />
-              )}
-            </TouchableOpacity>
-          ))}
+                  <Icon
+                    name={item.icon as keyof typeof Icon.glyphMap}
+                    size={viewMode === 'grid' ? 28 : 22}
+                    color={item.color}
+                  />
+                </View>
+                <View style={viewMode === 'grid' ? null : styles.listContent}>
+                  <Text
+                    style={[
+                      viewMode === 'grid' ? styles.cardTitle : styles.listTitle,
+                      { color: colors.text },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    style={[
+                      viewMode === 'grid' ? styles.cardDesc : styles.listDesc,
+                      { color: colors.textSecondary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.description}
+                  </Text>
+                </View>
+                {viewMode === 'list' && (
+                  <Icon name="chevron-right" size={20} color={colors.textSecondary} />
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -290,8 +301,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 16,
+    gap: GRID_GAP,
   },
   list: {
     gap: 12,
@@ -321,8 +331,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  contentInner: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH * 2,
+    alignSelf: 'center',
+  },
   card: {
-    width: cardWidth,
     padding: 20,
     borderRadius: 24,
     borderWidth: 1,

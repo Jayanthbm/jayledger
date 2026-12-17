@@ -6,14 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+export interface ToastActionProps {
+  label: string;
+  onPress: () => void;
+}
+
 interface ToastProps {
   visible: boolean;
   message: string;
   type: ToastType;
+  /** Optional inline action, e.g. Undo after a destructive change. */
+  action?: ToastActionProps;
   onHide: () => void;
 }
 
-export const Toast = ({ visible, message, type, onHide }: ToastProps) => {
+export const Toast = ({ visible, message, type, action, onHide }: ToastProps) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [translateY] = useState(() => new Animated.Value(-100));
@@ -99,6 +106,19 @@ export const Toast = ({ visible, message, type, onHide }: ToastProps) => {
         <Text style={[styles.message, themedStyles.message]} numberOfLines={2}>
           {message}
         </Text>
+        {action ? (
+          <TouchableOpacity
+            onPress={() => {
+              action.onPress();
+              onHide();
+            }}
+            style={styles.actionBtn}
+            accessibilityRole="button"
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.actionText, { color: backgroundColor }]}>{action.label}</Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity onPress={onHide} style={styles.closeBtn}>
           <Icon name="close" size={18} color={isDark ? '#aaa' : '#999'} />
         </TouchableOpacity>
@@ -144,5 +164,13 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: 8,
+  },
+  actionBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  actionText: {
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

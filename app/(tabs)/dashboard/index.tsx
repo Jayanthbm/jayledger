@@ -1,8 +1,10 @@
-import React, { useCallback, useRef, useEffect } from 'react';
+import React, { useCallback, useRef, useEffect, useState } from 'react';
 import {
-  Text,
+  RefreshControl,
   ScrollView,
+  Text,
   TouchableOpacity,
+  View,
   DeviceEventEmitter,
   Platform,
 } from 'react-native';
@@ -22,19 +24,21 @@ import { DashboardNetWorth } from '@/components/dashboard/DashboardNetWorth';
 import { DashboardSyncModal } from '@/components/dashboard/DashboardSyncModal';
 import { common } from '@/styles/common';
 import { NativeLoadingIndicator } from '@/components/common';
+import { CONTENT_MAX_WIDTH, useIsWide } from '@/utils/layout';
 
 export default function DashboardScreen() {
   const { colors, isDark } = useTheme();
   const { session } = useAuth();
   const navigation = useNavigation();
   const router = useRouter();
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const isWide = useIsWide();
 
   const scrollToTop = useCallback(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, []);
 
-  const { metrics, loading, loadData, dailyLimitCalc, payDayInfo } = useDashboardData(
+  const { metrics, loading, loadData, refresh, dailyLimitCalc, payDayInfo } = useDashboardData(
     session?.user?.id,
   );
   const {
@@ -46,6 +50,17 @@ export default function DashboardScreen() {
     handleInitialSync,
     handleManualSync,
   } = useDashboardSync(session?.user?.id, loadData);
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handlePullToRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refresh]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('module_refreshed', (data: { module: string }) => {
@@ -96,72 +111,134 @@ export default function DashboardScreen() {
     scrollToTop,
   ]);
 
+  const dailyLimitCard = (
+    <DashboardDailyLimit dailyLimitCalc={dailyLimitCalc} colors={colors} loading={loading} />
+  );
+  const remainingCard = (
+    <DashboardRemainingCard
+      monthIncome={metrics.month.income}
+      monthExpense={metrics.month.expense}
+      prevMonthExpense={metrics.prevMonthComp.expense}
+      colors={colors}
+      loading={loading}
+    />
+  );
+  const payDayCard = (
+    <DashboardPayDay payDayInfo={payDayInfo} isDark={isDark} colors={colors} loading={loading} />
+  );
+  const topCategoriesCard = (
+    <DashboardTopCategories
+      topCategories={metrics.topCategories}
+      totalExpense={metrics.month.expense}
+      colors={colors}
+      loading={loading}
+    />
+  );
+
   return (
     <ScrollView
       ref={scrollRef}
       style={[common.screenPadding16, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: Platform.OS === 'ios' ? 120 : 60 }}
+      contentContainerStyle={[
+        styles.content,
+        isWide && styles.contentWide,
+        Platform.OS === 'ios' ? styles.bottomIos : styles.bottomAndroid,
+      ]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handlePullToRefresh}
+          tintColor={colors.textSecondary}
+          colors={[colors.primary]}
+        />
+      }
     >
-      <DashboardDailyLimit dailyLimitCalc={dailyLimitCalc} colors={colors} loading={loading} />
-
-      <DashboardRemainingCard
-        monthIncome={metrics.month.income}
-        monthExpense={metrics.month.expense}
-        colors={colors}
-        loading={loading}
-      />
-
-      <DashboardPayDay payDayInfo={payDayInfo} isDark={isDark} colors={colors} loading={loading} />
-
-      <DashboardTopCategories
-        topCategories={metrics.topCategories}
-        totalExpense={metrics.month.expense}
-        colors={colors}
-        loading={loading}
-      />
-
-      <DashboardSummaryCard
-        title="THIS MONTH"
-        subtitle={format(new Date(), 'MMMM')}
-        income={metrics.month.income}
-        expense={metrics.month.expense}
-        prevIncome={metrics.prevMonthComp.income}
-        prevExpense={metrics.prevMonthComp.expense}
-        loading={loading}
-        onPress={() =>
-          router.push({
-            pathname: '/reports/monthly-summary',
-            params: {
-              reportType: 'monthlySummary',
-              title: 'Monthly Summary',
-            },
-          })
-        }
-        colors={colors}
-      />
-
-      <DashboardSummaryCard
-        title="THIS YEAR"
-        subtitle={format(new Date(), 'yyyy')}
-        income={metrics.year.income}
-        expense={metrics.year.expense}
-        prevIncome={metrics.prevYearComp.income}
-        prevExpense={metrics.prevYearComp.expense}
-        loading={loading}
-        onPress={() =>
-          router.push({
-            pathname: '/reports/yearly-summary',
-            params: {
-              reportType: 'yearlySummary',
-              title: 'Yearly Summary',
-            },
-          })
-        }
-        colors={colors}
-      />
-
-      <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
+      {isWide ? (
+        <View style={styles.grid}>
+          <View style={styles.column}>
+            {dailyLimitCard}
+            {remainingCard}
+            {payDayCard}
+          </View>
+          <View style={styles.column}>
+            {topCategoriesCard}
+            <DashboardSummaryCard
+              title="THIS MONTH"
+              subtitle={format(new Date(), 'MMMM')}
+              income={metrics.month.income}
+              expense={metrics.month.expense}
+              prevIncome={metrics.prevMonthComp.income}
+              prevExpense={metrics.prevMonthComp.expense}
+              loading={loading}
+              onPress={() =>
+                router.push({
+                  pathname: '/reports/monthly-summary',
+                  params: { reportType: 'monthlySummary', title: 'Monthly Summary' },
+                })
+              }
+              colors={colors}
+            />
+            <DashboardSummaryCard
+              title="THIS YEAR"
+              subtitle={format(new Date(), 'yyyy')}
+              income={metrics.year.income}
+              expense={metrics.year.expense}
+              prevIncome={metrics.prevYearComp.income}
+              prevExpense={metrics.prevYearComp.expense}
+              loading={loading}
+              onPress={() =>
+                router.push({
+                  pathname: '/reports/yearly-summary',
+                  params: { reportType: 'yearlySummary', title: 'Yearly Summary' },
+                })
+              }
+              colors={colors}
+            />
+            <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
+          </View>
+        </View>
+      ) : (
+        <>
+          {dailyLimitCard}
+          {remainingCard}
+          {payDayCard}
+          {topCategoriesCard}
+          <DashboardSummaryCard
+            title="THIS MONTH"
+            subtitle={format(new Date(), 'MMMM')}
+            income={metrics.month.income}
+            expense={metrics.month.expense}
+            prevIncome={metrics.prevMonthComp.income}
+            prevExpense={metrics.prevMonthComp.expense}
+            loading={loading}
+            onPress={() =>
+              router.push({
+                pathname: '/reports/monthly-summary',
+                params: { reportType: 'monthlySummary', title: 'Monthly Summary' },
+              })
+            }
+            colors={colors}
+          />
+          <DashboardSummaryCard
+            title="THIS YEAR"
+            subtitle={format(new Date(), 'yyyy')}
+            income={metrics.year.income}
+            expense={metrics.year.expense}
+            prevIncome={metrics.prevYearComp.income}
+            prevExpense={metrics.prevYearComp.expense}
+            loading={loading}
+            onPress={() =>
+              router.push({
+                pathname: '/reports/yearly-summary',
+                params: { reportType: 'yearlySummary', title: 'Yearly Summary' },
+              })
+            }
+            colors={colors}
+          />
+          <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
+        </>
+      )}
 
       <DashboardSyncModal
         visible={showSyncModal}
@@ -174,3 +251,13 @@ export default function DashboardScreen() {
     </ScrollView>
   );
 }
+
+const styles = {
+  content: { width: '100%' },
+  bottomIos: { paddingBottom: 120 },
+  bottomAndroid: { paddingBottom: 60 },
+  // Cap the two-column grid so cards keep a readable measure on a 12.9" iPad.
+  contentWide: { maxWidth: CONTENT_MAX_WIDTH * 2 + 12, alignSelf: 'center' as const },
+  grid: { flexDirection: 'row' as const, gap: 12, alignItems: 'flex-start' as const },
+  column: { flex: 1 },
+};

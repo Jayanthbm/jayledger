@@ -23,6 +23,7 @@ import { STORAGE_KEYS } from '@/constants';
 
 // Modular Components
 import { GoalCard } from '@/components/goals/GoalCard';
+import { EmptyState } from '@/components/common/EmptyState';
 import { GoalSortModal } from '@/components/goals/GoalSortModal';
 import { GoalDeleteModal } from '@/components/goals/GoalDeleteModal';
 import { GoalAddEditModal } from '@/components/goals/GoalAddEditModal';
@@ -219,12 +220,16 @@ export default function GoalsScreen() {
         )}
         contentContainerStyle={common.listContent16T4B40}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <MaterialIcons name="flag" size={48} color={colors.border} />
-            <Text style={[common.emptyText16Centered, { color: colors.textSecondary }]}>
-              No Goals Found
-            </Text>
-          </View>
+          <EmptyState
+            icon="flag"
+            title="No savings goals yet"
+            subtitle="Set a target amount and a date, and Jmoney will show how much to put aside each month."
+            actionLabel="Create Goal"
+            onAction={() => {
+              setEditingGoal(null);
+              setIsModalOpen(true);
+            }}
+          />
         }
       />
 
@@ -300,9 +305,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    marginTop: 40,
   },
 });

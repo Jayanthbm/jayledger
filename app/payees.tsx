@@ -22,6 +22,7 @@ import { updatePayeePriorities } from '@/db/queries';
 // Modular Components
 import { PayeeCard } from '@/components/payees/PayeeCard';
 import { PayeeAddModal } from '@/components/payees/PayeeAddModal';
+import { EmptyState } from '@/components/common/EmptyState';
 import { PayeeSortModal } from '@/components/payees/PayeeSortModal';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
@@ -298,24 +299,18 @@ export default function PayeesScreen() {
       )}
 
       {filteredPayees.length === 0 ? (
-        <View style={common.emptyCenterPadded}>
-          <MaterialIcons name="storefront" size={64} color={colors.border} />
-          <Text style={[common.emptyTitle20Bold, { color: colors.textSecondary }]}>
-            {searchQuery ? 'No Payees Found' : 'No Payees Yet'}
-          </Text>
-          <Text style={[common.emptySub14Centered, { color: colors.textSecondary }]}>
-            {searchQuery
-              ? `We couldn't find anything matching "${searchQuery}".`
-              : 'Add your first payee to see it here.'}
-          </Text>
-          {searchQuery && (
-            <TouchableOpacity
-              style={[common.clearOutlineButton, { borderColor: colors.border }]}
-              onPress={() => setSearchQuery('')}
-            >
-              <Text style={[common.textBold600, { color: colors.primary }]}>Clear Search</Text>
-            </TouchableOpacity>
-          )}
+        <View style={common.flex1}>
+          <EmptyState
+            icon="storefront"
+            title={searchQuery ? 'No Payees Found' : 'No Payees Yet'}
+            subtitle={
+              searchQuery
+                ? `We couldn't find anything matching "${searchQuery}".`
+                : 'Payees let you see every payment to a shop, biller or person in one place.'
+            }
+            actionLabel={searchQuery ? 'Clear search' : 'Add Payee'}
+            onAction={() => (searchQuery ? setSearchQuery('') : setAddModalVisible(true))}
+          />
         </View>
       ) : (
         <FlatList

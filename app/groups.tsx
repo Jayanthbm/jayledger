@@ -23,6 +23,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
 import { logger } from '@/utils/logger';
+import { EmptyState } from '@/components/common/EmptyState';
 
 import {
   fetchGroupsData,
@@ -338,22 +339,18 @@ export default function GroupsScreen() {
       )}
 
       {filteredData.length === 0 ? (
-        <View style={common.emptyCenterPadded}>
-          <MaterialIcons name="folder" size={64} color={colors.border} />
-          <Text style={[common.emptyTitle20Bold, { color: colors.textSecondary }]}>
-            {searchQuery ? 'No Groups Found' : 'No Transaction Groups'}
-          </Text>
-          <Text style={[common.emptySub14Centered, { color: colors.textSecondary }]}>
-            {searchQuery ? `Nothing matches "${searchQuery}".` : 'Add your first group!'}
-          </Text>
-          {searchQuery && (
-            <TouchableOpacity
-              style={[common.clearOutlineButton, { borderColor: colors.border }]}
-              onPress={() => setSearchQuery('')}
-            >
-              <Text style={[common.textBold600, { color: colors.primary }]}>Clear Search</Text>
-            </TouchableOpacity>
-          )}
+        <View style={common.flex1}>
+          <EmptyState
+            icon="folder"
+            title={searchQuery ? 'No Groups Found' : 'No Transaction Groups'}
+            subtitle={
+              searchQuery
+                ? `Nothing matches "${searchQuery}". Try a different word.`
+                : 'Groups bundle related transactions — a trip, a project, a renovation — into one total.'
+            }
+            actionLabel={searchQuery ? 'Clear search' : 'Add Group'}
+            onAction={() => (searchQuery ? setSearchQuery('') : setAddModalVisible(true))}
+          />
         </View>
       ) : (
         <FlatList
