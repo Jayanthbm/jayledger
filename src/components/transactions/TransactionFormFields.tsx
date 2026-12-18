@@ -47,7 +47,7 @@ export const TransactionFormFields = ({
           value={amount}
           onChangeText={setAmount}
           autoFocus={autoFocus}
-          blurOnSubmit={true}
+          submitBehavior="blurAndSubmit"
           onSubmitEditing={Keyboard.dismiss}
         />
       </View>
@@ -63,7 +63,7 @@ export const TransactionFormFields = ({
           onChangeText={setDescription}
           maxLength={255}
           returnKeyType="done"
-          blurOnSubmit={true}
+          submitBehavior="blurAndSubmit"
           onSubmitEditing={Keyboard.dismiss}
         />
         {setIdentifier && (
@@ -78,7 +78,7 @@ export const TransactionFormFields = ({
               maxLength={2}
               autoCapitalize="characters"
               returnKeyType="done"
-              blurOnSubmit={true}
+              submitBehavior="blurAndSubmit"
               onSubmitEditing={Keyboard.dismiss}
             />
           </>
@@ -100,7 +100,7 @@ export const TransactionFormFields = ({
           keyboardType="url"
           autoCapitalize="none"
           returnKeyType="done"
-          blurOnSubmit={true}
+          submitBehavior="blurAndSubmit"
           onSubmitEditing={Keyboard.dismiss}
         />
       </View>

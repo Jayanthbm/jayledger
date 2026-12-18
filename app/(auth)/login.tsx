@@ -97,7 +97,7 @@ export default function LoginScreen() {
                     keyboardType="email-address"
                     returnKeyType="next"
                     onSubmitEditing={() => passwordRef.current?.focus()}
-                    blurOnSubmit={false}
+                    submitBehavior="submit"
                     accessibilityLabel="Email"
                   />
                 </View>
