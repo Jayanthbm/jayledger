@@ -50,10 +50,13 @@ export default function RootLayout() {
     checkBiometrics();
 
     const subscription = AppState.addEventListener('change', (nextAppState) => {
-      if (appState.current?.match(/inactive|background/) && nextAppState === 'active') {
+      const prevState = appState.current;
+      appState.current = nextAppState;
+      // Lock only after a real background trip. On iOS the Face ID prompt
+      // moves the app inactive -> active, so locking there would loop.
+      if (prevState === 'background' && nextAppState === 'active') {
         checkBiometrics();
       }
-      appState.current = nextAppState;
     });
 
     return () => {

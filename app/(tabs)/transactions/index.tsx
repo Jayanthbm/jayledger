@@ -40,7 +40,6 @@ import { TransactionSectionHeader } from '@/components/transactions/TransactionS
 import { syncTransactions } from '@/services/syncService';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
-import { QuickRangeChips } from '@/components/common/QuickRangeChips';
 import { EmptyState } from '@/components/common/EmptyState';
 import { DataErrorBoundary } from '@/components/common/ErrorBoundaries';
 import { SyncFeedback } from '@/components/common/SyncFeedback';
@@ -173,9 +172,6 @@ export default function TransactionsScreen() {
       listRef.current.scrollToOffset({ offset: 0, animated: true });
     }
   }, []);
-
-  // Seed the range from a preset so first-time users land on something meaningful.
-  const [rangePresetApplied, setRangePresetApplied] = useState(false);
 
   const hasAnyFilter =
     !!startDate ||
@@ -448,19 +444,6 @@ export default function TransactionsScreen() {
             />
           </View>
         )}
-
-        {/* One-tap date ranges: the most common views without opening the sheet */}
-        <QuickRangeChips
-          startDate={startDate}
-          endDate={endDate}
-          onChange={({ startDate: nextStart, endDate: nextEnd }) => {
-            setStartDate(nextStart);
-            setEndDate(nextEnd);
-            if (!rangePresetApplied) setRangePresetApplied(true);
-          }}
-          onCustomPress={() => setShowFilterModal('Calendar')}
-          style={styles.rangeChips}
-        />
 
         {showSearchFilters && (
           <View style={styles.collapsibleControlsContainer}>
@@ -748,11 +731,6 @@ const styles = StyleSheet.create({
   searchContainer: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 4,
-  },
-  rangeChips: {
-    flexGrow: 0,
-    paddingTop: 4,
     paddingBottom: 4,
   },
   filterToolbar: {
