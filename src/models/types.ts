@@ -38,6 +38,18 @@ export interface Goal {
   sync_status?: number;
 }
 
+export interface GoalContribution {
+  id: string;
+  goal_id: string;
+  user_id: string;
+  amount: number;
+  note?: string | null;
+  date: string; // YYYY-MM-DD
+  created_at?: string;
+  sync_status?: number;
+  deleted?: number;
+}
+
 export interface Budget {
   id: string;
   name: string;

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { Category, Payee, MonthlyStatsBreakdown, TransactionGroup } from '../models/types';
 import {
@@ -9,19 +9,41 @@ import {
 import { FlashListItem } from '../utils/dataMappers';
 import { logger } from '../utils/logger';
 
+// Route params can arrive as a string array or as a JSON-encoded string.
+const normalizeStringArray = (value: unknown): string[] | undefined => {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      // Not JSON, treat it as one plain value.
+    }
+    return [trimmed];
+  }
+  return undefined;
+};
+
 interface UseTransactionFiltersProps {
   session: Session | null;
   params:
     | {
-        initialSelectedCats?: string[];
-        initialSelectedPayees?: string[];
+        initialSelectedCats?: string[] | string;
+        initialSelectedPayees?: string[] | string;
         initialStartDate?: string | null;
         initialEndDate?: string | null;
       }
     | undefined;
+  onClearParams?: () => void;
 }
 
-export const useTransactionFilters = ({ session, params }: UseTransactionFiltersProps) => {
+export const useTransactionFilters = ({
+  session,
+  params,
+  onClearParams,
+}: UseTransactionFiltersProps) => {
   const [loading, setLoading] = useState(true);
   const [listData, setListData] = useState<FlashListItem[]>([]);
   const [stickyHeaderIndices, setStickyHeaderIndices] = useState<number[]>([]);
@@ -108,21 +130,39 @@ export const useTransactionFilters = ({ session, params }: UseTransactionFilters
     }
   };
 
+  const initialStartDate = params?.initialStartDate || null;
+  const initialEndDate = params?.initialEndDate || null;
+  const initialCatsKey = JSON.stringify(normalizeStringArray(params?.initialSelectedCats) ?? []);
+  const initialPayeesKey = JSON.stringify(
+    normalizeStringArray(params?.initialSelectedPayees) ?? [],
+  );
+  const initialParamsKey = `${initialStartDate ?? ''}|${initialEndDate ?? ''}|${initialCatsKey}|${initialPayeesKey}`;
+  const lastAppliedParamsKeyRef = useRef<string>('');
+
   useEffect(() => {
+    if (initialParamsKey === lastAppliedParamsKeyRef.current) return;
+    lastAppliedParamsKeyRef.current = initialParamsKey;
+
+    const initialCats: string[] = JSON.parse(initialCatsKey);
+    const initialPayees: string[] = JSON.parse(initialPayeesKey);
+    const hasIncoming =
+      !!initialStartDate || !!initialEndDate || initialCats.length > 0 || initialPayees.length > 0;
+    if (!hasIncoming) return;
+
     const timer = setTimeout(() => {
-      if (params?.initialStartDate) setStartDate(params.initialStartDate);
-      if (params?.initialEndDate) setEndDate(params.initialEndDate);
-      if (params?.initialSelectedCats) {
-        setSelectedCats(params.initialSelectedCats);
-        setTempSelectedCats(params.initialSelectedCats);
+      if (initialStartDate) setStartDate(initialStartDate);
+      if (initialEndDate) setEndDate(initialEndDate);
+      if (initialCats.length > 0) {
+        setSelectedCats(initialCats);
+        setTempSelectedCats(initialCats);
       }
-      if (params?.initialSelectedPayees) {
-        setSelectedPayees(params.initialSelectedPayees);
-        setTempSelectedPayees(params.initialSelectedPayees);
+      if (initialPayees.length > 0) {
+        setSelectedPayees(initialPayees);
+        setTempSelectedPayees(initialPayees);
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [params]);
+  }, [initialParamsKey, initialStartDate, initialEndDate, initialCatsKey, initialPayeesKey]);
 
   useEffect(() => {
     const timeout = setTimeout(loadData, 300);
@@ -153,6 +193,7 @@ export const useTransactionFilters = ({ session, params }: UseTransactionFilters
   };
 
   const clearFilters = useCallback(() => {
+    lastAppliedParamsKeyRef.current = '||[]|[]';
     setSearch('');
     setSelectedCats([]);
     setSelectedPayees([]);
@@ -162,7 +203,8 @@ export const useTransactionFilters = ({ session, params }: UseTransactionFilters
     setTempSelectedGroups([]);
     setStartDate(null);
     setEndDate(null);
-  }, []);
+    onClearParams?.();
+  }, [onClearParams]);
 
   return {
     loading,

@@ -78,7 +78,7 @@ export const ReportConfigModal: React.FC<ReportConfigModalProps> = ({
                   </Text>
                 </TouchableOpacity>
               </View>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <TouchableOpacity

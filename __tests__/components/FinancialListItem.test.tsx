@@ -17,14 +17,22 @@ const mockColors = {
 };
 
 const ThemeProviderMock = ({ children }: { children: React.ReactNode }) => (
-  <ThemeContext.Provider value={{ colors: mockColors, isDark: false, toggleTheme: jest.fn() }}>
+  <ThemeContext.Provider
+    value={{
+      colors: mockColors,
+      isDark: false,
+      themeMode: 'system',
+      setThemeMode: jest.fn(),
+      toggleTheme: jest.fn(),
+    }}
+  >
     {children}
   </ThemeContext.Provider>
 );
 
 describe('FinancialListItem', () => {
-  it('renders correctly with required props', () => {
-    const { getByText } = render(
+  it('renders correctly with required props', async () => {
+    const { getByText } = await render(
       <ThemeProviderMock>
         <FinancialListItem title="Test Item" amountText="₹1,000" />
       </ThemeProviderMock>,
@@ -34,8 +42,8 @@ describe('FinancialListItem', () => {
     expect(getByText('₹1,000')).toBeTruthy();
   });
 
-  it('renders correctly with icon and subtitle', () => {
-    const { getByText } = render(
+  it('renders correctly with icon and subtitle', async () => {
+    const { getByText } = await render(
       <ThemeProviderMock>
         <FinancialListItem
           title="Dinner"
@@ -50,20 +58,20 @@ describe('FinancialListItem', () => {
     expect(getByText('Food & Drinks')).toBeTruthy();
   });
 
-  it('calls onPress when clicked', () => {
+  it('calls onPress when clicked', async () => {
     const onPressMock = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ThemeProviderMock>
         <FinancialListItem title="Clickable" amountText="₹0" onPress={onPressMock} />
       </ThemeProviderMock>,
     );
 
-    fireEvent.press(getByText('Clickable'));
+    await fireEvent.press(getByText('Clickable'));
     expect(onPressMock).toHaveBeenCalledTimes(1);
   });
 
-  it('renders children if provided', () => {
-    const { getByText } = render(
+  it('renders children if provided', async () => {
+    const { getByText } = await render(
       <ThemeProviderMock>
         <FinancialListItem title="With Progress" amountText="₹100">
           <Text>Progress Bar Mock</Text>

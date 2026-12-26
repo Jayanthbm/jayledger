@@ -60,6 +60,7 @@ export const useAppSettings = (session: Session | null) => {
           `@last_sync_transactions_${session.user.id}`,
           `@last_sync_budgets_${session.user.id}`,
           `@last_sync_goals_${session.user.id}`,
+          `@last_sync_goal_contributions_${session.user.id}`,
           `@last_sync_categories_${session.user.id}`,
           `@last_sync_payees_${session.user.id}`,
           `@initial_budget_sync_checked_${session.user.id}`,

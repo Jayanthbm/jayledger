@@ -13,7 +13,7 @@ export const NativeKeyboardToolbar: React.FC<NativeKeyboardToolbarProps> = ({
   doneText = 'Done',
 }) => {
   const { colors, isDark } = useTheme();
-  const keyboard = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true });
+  const keyboard = useAnimatedKeyboard();
 
   const animatedStyle = useAnimatedStyle(() => {
     // Height of the keyboard

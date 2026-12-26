@@ -19,6 +19,7 @@ export const resetAppData = async (userId: string) => {
   try {
     await db.execAsync(`DELETE FROM transactions WHERE user_id = '${userId}'`);
     await db.execAsync(`DELETE FROM budgets WHERE user_id = '${userId}'`);
+    await db.execAsync(`DELETE FROM goal_contributions WHERE user_id = '${userId}'`);
     await db.execAsync(`DELETE FROM goals WHERE user_id = '${userId}'`);
     await db.execAsync(`DELETE FROM categories WHERE user_id = '${userId}'`);
     await db.execAsync(`DELETE FROM payees WHERE user_id = '${userId}'`);

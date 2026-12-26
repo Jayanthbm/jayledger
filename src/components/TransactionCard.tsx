@@ -24,6 +24,10 @@ interface TransactionCardProps {
   onDelete?: (tx: Transaction) => void;
   onFilterPayee?: (payeeId: string | null) => void;
   onFilterCategory?: (categoryId: string | null) => void;
+  /** Long-press on the row — used for "duplicate this transaction". */
+  onLongPress?: (tx: Transaction) => void;
+  /** Swipe-action delete that skips the confirmation dialog and offers Undo. */
+  onQuickDelete?: (tx: Transaction) => void;
   compact?: boolean;
 }
 
@@ -34,6 +38,8 @@ export const TransactionCard = React.memo(
     onDelete,
     onFilterPayee,
     onFilterCategory,
+    onLongPress,
+    onQuickDelete,
     compact = false,
   }: TransactionCardProps) => {
     const { colors } = useTheme();
@@ -46,9 +52,11 @@ export const TransactionCard = React.memo(
       onEdit?.(transaction);
     };
 
-    const handleDelete = () => {
+    /** Swipe action: delete immediately with an Undo toast instead of a dialog. */
+    const handleSwipeDelete = () => {
       swipeableRef.current?.close();
-      onDelete?.(transaction);
+      if (onQuickDelete) onQuickDelete(transaction);
+      else onDelete?.(transaction);
     };
 
     const handleOpenLink = () => {
@@ -87,7 +95,7 @@ export const TransactionCard = React.memo(
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.actionButton, { backgroundColor: colors.danger }]}
-          onPress={handleDelete}
+          onPress={handleSwipeDelete}
         >
           <Icon name="delete" size={24} color="white" />
         </TouchableOpacity>
@@ -211,6 +219,23 @@ export const TransactionCard = React.memo(
       </View>
     );
 
+    // Long-press wrapper: duplicates the row without stealing the tap handlers
+    // or the swipe gesture that belongs to the FinancialListItem internals.
+    const longPressContent = onLongPress ? (
+      <TouchableOpacity
+        activeOpacity={1}
+        delayLongPress={350}
+        onLongPress={() => {
+          swipeableRef.current?.close();
+          onLongPress(transaction);
+        }}
+      >
+        {cardContent}
+      </TouchableOpacity>
+    ) : (
+      cardContent
+    );
+
     if (onEdit || onDelete) {
       return (
         <Swipeable
@@ -219,12 +244,12 @@ export const TransactionCard = React.memo(
           friction={2}
           rightThreshold={40}
         >
-          {cardContent}
+          {longPressContent}
         </Swipeable>
       );
     }
 
-    return cardContent;
+    return longPressContent;
   },
 );
 

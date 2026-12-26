@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, StyleSheet, Platform } from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
 import { Payee } from '@/models/types';
@@ -22,6 +22,7 @@ import { updatePayeePriorities } from '@/db/queries';
 // Modular Components
 import { PayeeCard } from '@/components/payees/PayeeCard';
 import { PayeeAddModal } from '@/components/payees/PayeeAddModal';
+import { EmptyState } from '@/components/common/EmptyState';
 import { PayeeSortModal } from '@/components/payees/PayeeSortModal';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
@@ -159,20 +160,37 @@ export default function PayeesScreen() {
           </TouchableOpacity>
         ),
         headerTitleAlign: 'left',
-        headerRight: () => (
-          <TouchableOpacity
-            style={common.headerRightBtn}
-            onPress={handleManualSync}
-            disabled={syncing}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-          >
-            {syncing ? (
-              <NativeLoadingIndicator size="small" color={colors.primary} />
-            ) : (
-              <MaterialIcons name="refresh" size={24} color={colors.text} />
-            )}
-          </TouchableOpacity>
-        ),
+        ...(Platform.OS === 'ios'
+          ? {
+              unstable_headerRightItems: () => [
+                {
+                  type: 'button' as const,
+                  label: 'Sync',
+                  icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                  variant: 'prominent' as const,
+                  tintColor: colors.primary,
+                  disabled: syncing,
+                  accessibilityLabel: 'Sync',
+                  onPress: handleManualSync,
+                },
+              ],
+            }
+          : {
+              headerRight: () => (
+                <TouchableOpacity
+                  style={common.headerRightBtn}
+                  onPress={handleManualSync}
+                  disabled={syncing}
+                  hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                >
+                  {syncing ? (
+                    <NativeLoadingIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <MaterialIcons name="refresh" size={24} color={colors.text} />
+                  )}
+                </TouchableOpacity>
+              ),
+            }),
       });
     }, 0);
     return () => clearTimeout(timer);
@@ -298,24 +316,18 @@ export default function PayeesScreen() {
       )}
 
       {filteredPayees.length === 0 ? (
-        <View style={common.emptyCenterPadded}>
-          <MaterialIcons name="storefront" size={64} color={colors.border} />
-          <Text style={[common.emptyTitle20Bold, { color: colors.textSecondary }]}>
-            {searchQuery ? 'No Payees Found' : 'No Payees Yet'}
-          </Text>
-          <Text style={[common.emptySub14Centered, { color: colors.textSecondary }]}>
-            {searchQuery
-              ? `We couldn't find anything matching "${searchQuery}".`
-              : 'Add your first payee to see it here.'}
-          </Text>
-          {searchQuery && (
-            <TouchableOpacity
-              style={[common.clearOutlineButton, { borderColor: colors.border }]}
-              onPress={() => setSearchQuery('')}
-            >
-              <Text style={[common.textBold600, { color: colors.primary }]}>Clear Search</Text>
-            </TouchableOpacity>
-          )}
+        <View style={common.flex1}>
+          <EmptyState
+            icon="storefront"
+            title={searchQuery ? 'No Payees Found' : 'No Payees Yet'}
+            subtitle={
+              searchQuery
+                ? `We couldn't find anything matching "${searchQuery}".`
+                : 'Payees let you see every payment to a shop, biller or person in one place.'
+            }
+            actionLabel={searchQuery ? 'Clear search' : 'Add Payee'}
+            onAction={() => (searchQuery ? setSearchQuery('') : setAddModalVisible(true))}
+          />
         </View>
       ) : (
         <FlatList

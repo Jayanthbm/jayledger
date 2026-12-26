@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useTheme } from '../store/ThemeContext';
@@ -17,8 +17,17 @@ export const BiometricLock: React.FC<BiometricLockProps> = ({ onUnlock }) => {
   const { colors } = useTheme();
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const authenticatingRef = useRef(false);
+  const promptedRef = useRef(false);
+  const onUnlockRef = useRef(onUnlock);
+
+  useEffect(() => {
+    onUnlockRef.current = onUnlock;
+  }, [onUnlock]);
 
   const authenticate = React.useCallback(async () => {
+    if (authenticatingRef.current) return;
+    authenticatingRef.current = true;
     setIsAuthenticating(true);
     setError(null);
     try {
@@ -30,7 +39,7 @@ export const BiometricLock: React.FC<BiometricLockProps> = ({ onUnlock }) => {
 
       if (result.success) {
         triggerSuccess();
-        onUnlock();
+        onUnlockRef.current();
       } else {
         triggerError();
         setError('Authentication failed');
@@ -40,11 +49,16 @@ export const BiometricLock: React.FC<BiometricLockProps> = ({ onUnlock }) => {
       setError('An error occurred during authentication');
       logger.error(e);
     } finally {
+      authenticatingRef.current = false;
       setIsAuthenticating(false);
     }
-  }, [onUnlock]);
+  }, []);
 
+  // Prompt once when the lock screen opens. A failed or cancelled prompt
+  // waits for the Unlock App button, so it cannot loop.
   useEffect(() => {
+    if (promptedRef.current) return;
+    promptedRef.current = true;
     const timer = setTimeout(() => {
       authenticate();
     }, 0);

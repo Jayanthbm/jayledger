@@ -2,8 +2,13 @@ import React, { createContext, useContext, useState, useCallback, useRef } from 
 import { Toast, ToastType } from '../components/Toast';
 import { triggerSuccess, triggerWarning, triggerError, triggerSelection } from '../utils/haptics';
 
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
 interface ToastContextType {
-  showToast: (message: string, type?: ToastType) => void;
+  showToast: (message: string, type?: ToastType, action?: ToastAction) => void;
   hideToast: () => void;
 }
 
@@ -13,6 +18,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [type, setType] = useState<ToastType>('info');
+  const [action, setAction] = useState<ToastAction | undefined>(undefined);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const hideToast = useCallback(() => {
@@ -23,7 +29,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  const showToast = useCallback((msg: string, t: ToastType = 'info') => {
+  const showToast = useCallback((msg: string, t: ToastType = 'info', act?: ToastAction) => {
     // Trigger haptics based on type
     if (t === 'success') {
       triggerSuccess();
@@ -42,21 +48,34 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setTimeout(() => {
       setMessage(msg);
       setType(t);
+      setAction(act);
       setVisible(true);
 
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
-      timerRef.current = setTimeout(() => {
-        setVisible(false);
-      }, 3000); // 3 seconds timeout
+      // Give the user a little longer to hit an action such as Undo.
+      timerRef.current = setTimeout(
+        () => {
+          setVisible(false);
+        },
+        act ? 5000 : 3000,
+      );
     }, 10);
   }, []);
 
   return (
     <ToastContext.Provider value={{ showToast, hideToast }}>
       {children}
-      <Toast visible={visible} message={message} type={type} onHide={hideToast} />
+      {/* Hide the action button while the toast is sliding out so a stray tap
+          cannot fire it after the window has visually closed. */}
+      <Toast
+        visible={visible}
+        message={message}
+        type={type}
+        action={visible ? action : undefined}
+        onHide={hideToast}
+      />
     </ToastContext.Provider>
   );
 };

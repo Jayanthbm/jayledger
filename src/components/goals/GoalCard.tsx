@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Goal } from '../../models/types';
 import { useTheme } from '../../store/ThemeContext';
 import { common } from '../../styles/common';
@@ -14,9 +15,10 @@ import { cardStyles } from '../../styles/cardStyles';
 interface GoalCardProps {
   item: Goal;
   onPress: (goal: Goal) => void;
+  onEditPress?: (goal: Goal) => void;
 }
 
-export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress }) => {
+export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }) => {
   const { colors } = useTheme();
 
   const rawProgress = item.goal_amount ? (item.current_amount / item.goal_amount) * 100 : 0;
@@ -49,6 +51,15 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress }) => {
             {item.name}
           </Text>
         </View>
+        {onEditPress ? (
+          <TouchableOpacity
+            onPress={() => onEditPress(item)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={styles.editButton}
+          >
+            <MaterialIcons name="edit" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <View style={cardStyles.statsRow}>
@@ -97,6 +108,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   emojiText: { fontSize: 16 },
+  editButton: { padding: 4, marginLeft: 8 },
   goalLogo: {
     width: 32,
     height: 32,

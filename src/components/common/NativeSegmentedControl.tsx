@@ -31,7 +31,7 @@ export const NativeSegmentedControl = <T extends string | number | boolean>({
   // On iOS, use native SwiftUI Picker when available
   if (Platform.OS === 'ios') {
     try {
-      const { Picker, Host } = require('@expo/ui/swiftui');
+      const { Picker, Host } = require('@expo/ui/swift-ui');
       if (Picker && Host) {
         const height = variant === 'small' ? 36 : variant === 'large' ? 52 : 44;
         return (

@@ -1,0 +1,26 @@
+diff --git a/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt b/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
+index 4db980e..8d63032 100644
+--- a/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
++++ b/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
+@@ -30,7 +30,7 @@ class ExpoAppIconModule : Module() {
+         disableIcon(currentIcon)
+         enableIcon(mainActivityAlias)
+         SharedObject.icon = ""
+-        return@Function null
++        return@Function (null as Any?)
+       } else {
+         val newIcon = mainActivityAlias + ICON_PREFIX + iconName
+         SharedObject.packageName = context.packageName
+@@ -41,10 +41,10 @@ class ExpoAppIconModule : Module() {
+         SharedObject.classesToKill.add(currentIcon)
+         SharedObject.icon = newIcon
+ 
+-        return@Function iconName
++        return@Function (iconName as Any?)
+       }
+       } catch (e: Exception) {
+-      return@Function false
++      return@Function (false as Any?)
+       }
+     }
+ 

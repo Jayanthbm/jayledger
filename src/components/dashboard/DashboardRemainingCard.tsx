@@ -1,6 +1,7 @@
 import type { ThemeColors } from '../../models/types';
-import React from 'react';
-import { Text, StyleSheet } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { DashboardCard } from './DashboardCard';
 import { ProgressBar } from '../ProgressBar';
 
@@ -9,15 +10,39 @@ import { formatCurrency } from '../../utils/formatters';
 interface DashboardRemainingProps {
   monthIncome: number;
   monthExpense: number;
+  /** Previous month's expense, shown as a delta so the number has context. */
+  prevMonthExpense?: number;
   colors: ThemeColors;
   loading?: boolean;
 }
 
 export const DashboardRemainingCard = React.memo(
-  ({ monthIncome, monthExpense, colors, loading = false }: DashboardRemainingProps) => {
+  ({
+    monthIncome,
+    monthExpense,
+    prevMonthExpense,
+    colors,
+    loading = false,
+  }: DashboardRemainingProps) => {
     const remaining = monthIncome - monthExpense;
     const isOverspent = remaining < 0;
     const spentPercent = (monthExpense / (monthIncome || 1)) * 100;
+
+    const expenseDelta = useMemo(() => {
+      if (prevMonthExpense === undefined || prevMonthExpense <= 0) return null;
+      const diff = monthExpense - prevMonthExpense;
+      const percent = Math.round((Math.abs(diff) / prevMonthExpense) * 100);
+      if (percent === 0) return { direction: 'flat' as const, percent: 0 };
+      return { direction: diff > 0 ? ('up' as const) : ('down' as const), percent };
+    }, [monthExpense, prevMonthExpense]);
+
+    const deltaColor = !expenseDelta
+      ? colors.textSecondary
+      : expenseDelta.direction === 'up'
+        ? colors.danger
+        : expenseDelta.direction === 'down'
+          ? colors.success
+          : colors.textSecondary;
 
     return (
       <DashboardCard
@@ -36,9 +61,29 @@ export const DashboardRemainingCard = React.memo(
           backgroundColor="rgba(0,0,0,0.05)"
           height={8}
         />
-        <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
-          {spentPercent.toFixed(0)}% Spent
-        </Text>
+        <View style={styles.labelsRow}>
+          <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
+            {spentPercent.toFixed(0)}% Spent
+          </Text>
+          {expenseDelta ? (
+            <View style={styles.deltaRow}>
+              <MaterialIcons
+                name={
+                  expenseDelta.direction === 'up'
+                    ? 'trending-up'
+                    : expenseDelta.direction === 'down'
+                      ? 'trending-down'
+                      : 'trending-flat'
+                }
+                size={14}
+                color={deltaColor}
+              />
+              <Text style={[styles.progressLabel, styles.deltaLabel, { color: deltaColor }]}>
+                {expenseDelta.percent}% vs last month
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </DashboardCard>
     );
   },
@@ -47,5 +92,13 @@ DashboardRemainingCard.displayName = 'DashboardRemainingCard';
 
 const styles = StyleSheet.create({
   mainAmount: { fontSize: 36, fontWeight: '800', marginBottom: 16 },
-  progressLabel: { fontSize: 12, fontWeight: '600', marginTop: 8, textAlign: 'right' },
+  labelsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  progressLabel: { fontSize: 12, fontWeight: '600' },
+  deltaRow: { flexDirection: 'row', alignItems: 'center' },
+  deltaLabel: { marginLeft: 2 },
 });
