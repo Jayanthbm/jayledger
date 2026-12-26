@@ -180,8 +180,7 @@ export default function TransactionsScreen() {
     selectedPayees.length > 0 ||
     selectedGroups.length > 0;
 
-  const [showSearchFilters, setShowSearchFilters] = useState(false);
-  const [showSearchField, setShowSearchField] = useState(false);
+  const [showSearchControls, setShowSearchControls] = useState(false);
   const undoLockRef = useRef(false);
   const [, setDeleteInFlight] = useState(false);
 
@@ -210,22 +209,15 @@ export default function TransactionsScreen() {
                 type: 'custom' as const,
                 element: (
                   <TouchableOpacity
-                    onPress={() => {
-                      // First tap reveals the search field; a second tap expands the
-                      // category / payee / group filters below it.
-                      if (!showSearchField) setShowSearchField(true);
-                      else setShowSearchFilters((prev) => !prev);
-                    }}
+                    onPress={() => setShowSearchControls((prev) => !prev)}
                     style={styles.headerSearchToggleBtn}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
                     <Icon
-                      name={
-                        showSearchFilters ? 'search-off' : showSearchField ? 'search-off' : 'search'
-                      }
+                      name={showSearchControls ? 'search-off' : 'search'}
                       size={22}
                       color={
-                        showSearchField || showSearchFilters || hasAnyFilter || search.length > 0
+                        showSearchControls || hasAnyFilter || search.length > 0
                           ? colors.primary
                           : colors.text
                       }
@@ -252,22 +244,15 @@ export default function TransactionsScreen() {
             headerRight: () => (
               <View style={styles.headerRightRow}>
                 <TouchableOpacity
-                  onPress={() => {
-                    // First tap reveals the search field; a second tap expands the
-                    // category / payee / group filters below it.
-                    if (!showSearchField) setShowSearchField(true);
-                    else setShowSearchFilters((prev) => !prev);
-                  }}
+                  onPress={() => setShowSearchControls((prev) => !prev)}
                   style={styles.headerSearchToggleBtn}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Icon
-                    name={
-                      showSearchFilters ? 'search-off' : showSearchField ? 'search-off' : 'search'
-                    }
+                    name={showSearchControls ? 'search-off' : 'search'}
                     size={22}
                     color={
-                      showSearchField || showSearchFilters || hasAnyFilter || search.length > 0
+                      showSearchControls || hasAnyFilter || search.length > 0
                         ? colors.primary
                         : colors.text
                     }
@@ -315,8 +300,7 @@ export default function TransactionsScreen() {
     handleManualSync,
     loadData,
     scrollToTop,
-    showSearchFilters,
-    showSearchField,
+    showSearchControls,
     hasAnyFilter,
     search,
   ]);
@@ -483,7 +467,7 @@ export default function TransactionsScreen() {
     <DataErrorBoundary colors={colors} onReset={loadData}>
       <View style={[common.flex1, { backgroundColor: colors.background }]}>
         <SyncFeedback isSyncing={isSyncing} onRetry={handleManualSync} />
-        {(showSearchField || showSearchFilters || search.length > 0) && (
+        {(showSearchControls || search.length > 0) && (
           <View style={styles.searchContainer}>
             <SearchBar
               value={search}
@@ -495,7 +479,7 @@ export default function TransactionsScreen() {
           </View>
         )}
 
-        {showSearchFilters && (
+        {showSearchControls && (
           <View style={styles.collapsibleControlsContainer}>
             {/* Modern unified 4-icon filter toolbar */}
             <View
