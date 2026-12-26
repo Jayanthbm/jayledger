@@ -47,10 +47,13 @@ export const TransactionFilterSelector = React.memo(
       (item) => item.name.toLowerCase().includes(modalSearch.toLowerCase()),
     );
 
+    const selectedItems = Array.isArray(tempSelectedItems) ? tempSelectedItems : [];
+
     const toggleTempSelection = (id: string) => {
-      setTempSelectedItems((prev) =>
-        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-      );
+      setTempSelectedItems((prev) => {
+        const safePrev = Array.isArray(prev) ? prev : [];
+        return safePrev.includes(id) ? safePrev.filter((x) => x !== id) : [...safePrev, id];
+      });
     };
 
     const getTitle = () => {
@@ -99,7 +102,7 @@ export const TransactionFilterSelector = React.memo(
           numColumns={4}
           keyboardShouldPersistTaps="always"
           renderItem={({ item }: { item: Category | Payee | TransactionGroup }) => {
-            const isSelected = tempSelectedItems.includes(item.id);
+            const isSelected = selectedItems.includes(item.id);
             const isPayee = type === 'Payee';
             const isGroup = type === 'Group';
 
@@ -161,7 +164,7 @@ export const TransactionFilterSelector = React.memo(
 
         <TouchableOpacity
           style={[styles.modalDone, { backgroundColor: colors.primary }]}
-          onPress={() => onApply(tempSelectedItems)}
+          onPress={() => onApply(selectedItems)}
         >
           <Text style={common.textWhiteBold16}>Apply Filters</Text>
         </TouchableOpacity>

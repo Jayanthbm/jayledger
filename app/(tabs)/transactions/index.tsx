@@ -114,7 +114,20 @@ export default function TransactionsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string | string[]>>();
 
-  const filters = useTransactionFilters({ session, params });
+  const clearRouteFilterParams = useCallback(() => {
+    router.setParams({
+      initialSelectedCats: undefined,
+      initialSelectedPayees: undefined,
+      initialStartDate: undefined,
+      initialEndDate: undefined,
+    });
+  }, [router]);
+
+  const filters = useTransactionFilters({
+    session,
+    params,
+    onClearParams: clearRouteFilterParams,
+  });
   const { isSyncing, lastSyncTime, handleManualSync } = useTransactionSync(
     session,
     filters.loadData,
