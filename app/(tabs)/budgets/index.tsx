@@ -192,19 +192,36 @@ export default function BudgetsScreen() {
         </TouchableOpacity>
       ),
       headerTitleAlign: 'left',
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={handleManualSync}
-          style={common.headerRightBtn}
-          disabled={isSyncing}
-        >
-          {isSyncing ? (
-            <NativeLoadingIndicator size="small" color={colors.primary} />
-          ) : (
-            <MaterialIcons name="refresh" size={24} color={colors.text} />
-          )}
-        </TouchableOpacity>
-      ),
+      ...(Platform.OS === 'ios'
+        ? {
+            unstable_headerRightItems: () => [
+              {
+                type: 'button' as const,
+                label: 'Sync',
+                icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                variant: 'prominent' as const,
+                tintColor: colors.primary,
+                disabled: isSyncing,
+                accessibilityLabel: 'Sync',
+                onPress: handleManualSync,
+              },
+            ],
+          }
+        : {
+            headerRight: () => (
+              <TouchableOpacity
+                onPress={handleManualSync}
+                style={common.headerRightBtn}
+                disabled={isSyncing}
+              >
+                {isSyncing ? (
+                  <NativeLoadingIndicator size="small" color={colors.primary} />
+                ) : (
+                  <MaterialIcons name="refresh" size={24} color={colors.text} />
+                )}
+              </TouchableOpacity>
+            ),
+          }),
     });
   }, [
     navigation,

@@ -202,20 +202,37 @@ export default function GroupsScreen() {
         </TouchableOpacity>
       ),
       headerTitleAlign: 'left',
-      headerRight: () => (
-        <TouchableOpacity
-          style={common.headerRightBtn}
-          onPress={handleManualSync}
-          disabled={syncing}
-          hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-        >
-          {syncing ? (
-            <NativeLoadingIndicator size="small" color={colors.primary} />
-          ) : (
-            <MaterialIcons name="refresh" size={24} color={colors.text} />
-          )}
-        </TouchableOpacity>
-      ),
+      ...(Platform.OS === 'ios'
+        ? {
+            unstable_headerRightItems: () => [
+              {
+                type: 'button' as const,
+                label: 'Sync',
+                icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                variant: 'prominent' as const,
+                tintColor: colors.primary,
+                disabled: syncing,
+                accessibilityLabel: 'Sync',
+                onPress: handleManualSync,
+              },
+            ],
+          }
+        : {
+            headerRight: () => (
+              <TouchableOpacity
+                style={common.headerRightBtn}
+                onPress={handleManualSync}
+                disabled={syncing}
+                hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+              >
+                {syncing ? (
+                  <NativeLoadingIndicator size="small" color={colors.primary} />
+                ) : (
+                  <MaterialIcons name="refresh" size={24} color={colors.text} />
+                )}
+              </TouchableOpacity>
+            ),
+          }),
     });
   }, [
     navigation,

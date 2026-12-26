@@ -85,20 +85,39 @@ export default function DashboardScreen() {
           ) : null}
         </TouchableOpacity>
       ),
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={handleManualSync}
-          disabled={isSyncing}
-          style={common.headerRightBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          {isSyncing ? (
-            <NativeLoadingIndicator size="small" color={colors.primary} />
-          ) : (
-            <MaterialIcons name="refresh" size={24} color={colors.text} />
-          )}
-        </TouchableOpacity>
-      ),
+      // iOS: use a native bar button item so the system draws the Liquid Glass
+      // circle. Android: keep the custom icon view.
+      ...(Platform.OS === 'ios'
+        ? {
+            unstable_headerRightItems: () => [
+              {
+                type: 'button' as const,
+                label: 'Sync',
+                icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                variant: 'prominent' as const,
+                tintColor: colors.primary,
+                disabled: isSyncing,
+                accessibilityLabel: 'Sync',
+                onPress: handleManualSync,
+              },
+            ],
+          }
+        : {
+            headerRight: () => (
+              <TouchableOpacity
+                onPress={handleManualSync}
+                disabled={isSyncing}
+                style={common.headerRightBtn}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                {isSyncing ? (
+                  <NativeLoadingIndicator size="small" color={colors.primary} />
+                ) : (
+                  <MaterialIcons name="refresh" size={24} color={colors.text} />
+                )}
+              </TouchableOpacity>
+            ),
+          }),
     });
   }, [
     navigation,

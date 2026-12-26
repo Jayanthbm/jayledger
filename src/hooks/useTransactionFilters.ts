@@ -9,6 +9,23 @@ import {
 import { FlashListItem } from '../utils/dataMappers';
 import { logger } from '../utils/logger';
 
+// Route params can arrive as a string array or as a JSON-encoded string.
+const normalizeStringArray = (value: unknown): string[] | undefined => {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      // Not JSON, treat it as one plain value.
+    }
+    return [trimmed];
+  }
+  return undefined;
+};
+
 interface UseTransactionFiltersProps {
   session: Session | null;
   params:
@@ -112,13 +129,15 @@ export const useTransactionFilters = ({ session, params }: UseTransactionFilters
     const timer = setTimeout(() => {
       if (params?.initialStartDate) setStartDate(params.initialStartDate);
       if (params?.initialEndDate) setEndDate(params.initialEndDate);
-      if (params?.initialSelectedCats) {
-        setSelectedCats(params.initialSelectedCats);
-        setTempSelectedCats(params.initialSelectedCats);
+      const initialCats = normalizeStringArray(params?.initialSelectedCats);
+      if (initialCats) {
+        setSelectedCats(initialCats);
+        setTempSelectedCats(initialCats);
       }
-      if (params?.initialSelectedPayees) {
-        setSelectedPayees(params.initialSelectedPayees);
-        setTempSelectedPayees(params.initialSelectedPayees);
+      const initialPayees = normalizeStringArray(params?.initialSelectedPayees);
+      if (initialPayees) {
+        setSelectedPayees(initialPayees);
+        setTempSelectedPayees(initialPayees);
       }
     }, 0);
     return () => clearTimeout(timer);

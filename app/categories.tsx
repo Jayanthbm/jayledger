@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, StyleSheet, Platform } from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
 import { Category } from '@/models/types';
@@ -165,20 +165,37 @@ export default function CategoriesScreen() {
           </TouchableOpacity>
         ),
         headerTitleAlign: 'left',
-        headerRight: () => (
-          <TouchableOpacity
-            style={common.headerRightBtn}
-            onPress={handleManualSync}
-            disabled={syncing}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-          >
-            {syncing ? (
-              <NativeLoadingIndicator size="small" color={colors.primary} />
-            ) : (
-              <MaterialIcons name="refresh" size={24} color={colors.text} />
-            )}
-          </TouchableOpacity>
-        ),
+        ...(Platform.OS === 'ios'
+          ? {
+              unstable_headerRightItems: () => [
+                {
+                  type: 'button' as const,
+                  label: 'Sync',
+                  icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                  variant: 'prominent' as const,
+                  tintColor: colors.primary,
+                  disabled: syncing,
+                  accessibilityLabel: 'Sync',
+                  onPress: handleManualSync,
+                },
+              ],
+            }
+          : {
+              headerRight: () => (
+                <TouchableOpacity
+                  style={common.headerRightBtn}
+                  onPress={handleManualSync}
+                  disabled={syncing}
+                  hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                >
+                  {syncing ? (
+                    <NativeLoadingIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <MaterialIcons name="refresh" size={24} color={colors.text} />
+                  )}
+                </TouchableOpacity>
+              ),
+            }),
       });
     }, 0);
     return () => clearTimeout(timer);

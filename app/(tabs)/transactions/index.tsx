@@ -202,44 +202,94 @@ export default function TransactionsScreen() {
         </TouchableOpacity>
       ),
       headerTitleAlign: 'left',
-      headerRight: () => (
-        <View style={styles.headerRightRow}>
-          <TouchableOpacity
-            onPress={() => {
-              // First tap reveals the search field; a second tap expands the
-              // category / payee / group filters below it.
-              if (!showSearchField) setShowSearchField(true);
-              else setShowSearchFilters((prev) => !prev);
-            }}
-            style={styles.headerSearchToggleBtn}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Icon
-              name={showSearchFilters ? 'search-off' : showSearchField ? 'search-off' : 'search'}
-              size={22}
-              color={
-                showSearchField || showSearchFilters || hasAnyFilter || search.length > 0
-                  ? colors.primary
-                  : colors.text
-              }
-            />
-            {hasAnyFilter && (
-              <View style={[styles.filterBadge, { backgroundColor: colors.primary }]} />
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleManualSync}
-            style={common.headerRightBtn}
-            disabled={isSyncing}
-          >
-            {isSyncing ? (
-              <NativeLoadingIndicator size="small" color={colors.primary} />
-            ) : (
-              <Icon name="refresh" size={24} color={colors.text} />
-            )}
-          </TouchableOpacity>
-        </View>
-      ),
+      ...(Platform.OS === 'ios'
+        ? {
+            unstable_headerRightItems: () => [
+              {
+                // Custom item so the icon and badge update with state.
+                type: 'custom' as const,
+                element: (
+                  <TouchableOpacity
+                    onPress={() => {
+                      // First tap reveals the search field; a second tap expands the
+                      // category / payee / group filters below it.
+                      if (!showSearchField) setShowSearchField(true);
+                      else setShowSearchFilters((prev) => !prev);
+                    }}
+                    style={styles.headerSearchToggleBtn}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Icon
+                      name={
+                        showSearchFilters ? 'search-off' : showSearchField ? 'search-off' : 'search'
+                      }
+                      size={22}
+                      color={
+                        showSearchField || showSearchFilters || hasAnyFilter || search.length > 0
+                          ? colors.primary
+                          : colors.text
+                      }
+                    />
+                    {hasAnyFilter && (
+                      <View style={[styles.filterBadge, { backgroundColor: colors.primary }]} />
+                    )}
+                  </TouchableOpacity>
+                ),
+              },
+              {
+                type: 'button' as const,
+                label: 'Sync',
+                icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
+                variant: 'prominent' as const,
+                tintColor: colors.primary,
+                disabled: isSyncing,
+                accessibilityLabel: 'Sync',
+                onPress: handleManualSync,
+              },
+            ],
+          }
+        : {
+            headerRight: () => (
+              <View style={styles.headerRightRow}>
+                <TouchableOpacity
+                  onPress={() => {
+                    // First tap reveals the search field; a second tap expands the
+                    // category / payee / group filters below it.
+                    if (!showSearchField) setShowSearchField(true);
+                    else setShowSearchFilters((prev) => !prev);
+                  }}
+                  style={styles.headerSearchToggleBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Icon
+                    name={
+                      showSearchFilters ? 'search-off' : showSearchField ? 'search-off' : 'search'
+                    }
+                    size={22}
+                    color={
+                      showSearchField || showSearchFilters || hasAnyFilter || search.length > 0
+                        ? colors.primary
+                        : colors.text
+                    }
+                  />
+                  {hasAnyFilter && (
+                    <View style={[styles.filterBadge, { backgroundColor: colors.primary }]} />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleManualSync}
+                  style={common.headerRightBtn}
+                  disabled={isSyncing}
+                >
+                  {isSyncing ? (
+                    <NativeLoadingIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Icon name="refresh" size={24} color={colors.text} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            ),
+          }),
     });
 
     const sub = DeviceEventEmitter.addListener('module_refreshed', (data: { module: string }) => {
