@@ -7,6 +7,7 @@ export const TABLES = {
   PAYEES: 'payees',
   BUDGETS: 'budgets',
   GOALS: 'goals',
+  GOAL_CONTRIBUTIONS: 'goal_contributions',
   QUICK_TRANSACTIONS: 'quick_transactions',
   PROFILES: 'profiles',
   ATTACHMENTS: 'attachments',
