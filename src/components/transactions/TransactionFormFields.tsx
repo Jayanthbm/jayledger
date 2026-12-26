@@ -1,7 +1,9 @@
-import React from 'react';
-import { View, Text, TextInput, StyleSheet, Keyboard } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, StyleSheet, Keyboard, TouchableOpacity } from 'react-native';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import { common } from '../../styles/common';
+import { AmountCalculatorModal } from '../common/AmountCalculatorModal';
+import { ThemeColors } from '../../models/types';
 
 export interface TransactionFormFieldsProps {
   amount: string;
@@ -30,6 +32,8 @@ export const TransactionFormFields = ({
   colors,
   autoFocus = false,
 }: TransactionFormFieldsProps) => {
+  const [showCalculator, setShowCalculator] = useState(false);
+
   return (
     <View
       style={[
@@ -50,7 +54,26 @@ export const TransactionFormFields = ({
           submitBehavior="blurAndSubmit"
           onSubmitEditing={Keyboard.dismiss}
         />
+        <TouchableOpacity
+          onPress={() => {
+            Keyboard.dismiss();
+            setShowCalculator(true);
+          }}
+          style={[styles.calcButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Open calculator"
+        >
+          <Icon name="calculate" size={22} color={iconColor} />
+        </TouchableOpacity>
       </View>
+
+      <AmountCalculatorModal
+        visible={showCalculator}
+        initialValue={amount}
+        colors={colors as unknown as ThemeColors}
+        onClose={() => setShowCalculator(false)}
+        onApply={(val) => setAmount(val)}
+      />
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
@@ -130,6 +153,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flex: 1,
     padding: 0,
+  },
+  calcButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
   },
   divider: {
     height: 1,
