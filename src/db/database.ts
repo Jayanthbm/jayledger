@@ -69,6 +69,20 @@ export const initDB = async () => {
     `);
 
     await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS goal_contributions (
+        id TEXT PRIMARY KEY NOT NULL,
+        goal_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        amount REAL NOT NULL,
+        note TEXT,
+        date TEXT NOT NULL,
+        created_at TEXT,
+        sync_status INTEGER DEFAULT 1,
+        deleted INTEGER DEFAULT 0
+      );
+    `);
+
+    await db.execAsync(`
       CREATE TABLE IF NOT EXISTS budgets (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL,
@@ -197,6 +211,7 @@ export const initDB = async () => {
         CREATE INDEX IF NOT EXISTS idx_tx_user_date ON transactions(user_id, deleted, date);
         CREATE INDEX IF NOT EXISTS idx_tx_user_cat ON transactions(user_id, deleted, category_id);
         CREATE INDEX IF NOT EXISTS idx_tx_user_payee ON transactions(user_id, deleted, payee_id);
+        CREATE INDEX IF NOT EXISTS idx_goal_contrib_goal_user ON goal_contributions(goal_id, user_id, deleted, date);
       `);
     } catch (e) {
       logger.warn('[DB] Index creation warning:', e);

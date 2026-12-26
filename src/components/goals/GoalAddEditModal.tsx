@@ -148,7 +148,7 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
         </View>
 
         <View style={styles.formRow}>
-          <View style={[common.flex0_5, common.mr12]}>
+          <View style={[editingGoal ? common.flex1 : common.flex0_5, !editingGoal && common.mr12]}>
             <Text style={[common.inputLabelCompact, { color: colors.textSecondary }]}>
               Target Goal Amount
             </Text>
@@ -167,27 +167,35 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
               onChangeText={setGoalAmount}
               keyboardType="numeric"
             />
+            {editingGoal ? (
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+                Currently saved: ₹{editingGoal.current_amount.toLocaleString('en-IN')}. Use Add
+                Amount on the goal card to record deposits.
+              </Text>
+            ) : null}
           </View>
-          <View style={common.flex0_5}>
-            <Text style={[common.inputLabelCompact, { color: colors.textSecondary }]}>
-              Currently Saved
-            </Text>
-            <TextInput
-              style={[
-                common.inputField50,
-                {
-                  backgroundColor: colors.background,
-                  color: colors.text,
-                  borderColor: colors.border,
-                },
-              ]}
-              placeholder="₹0"
-              placeholderTextColor={colors.textSecondary}
-              value={currentAmount}
-              onChangeText={setCurrentAmount}
-              keyboardType="numeric"
-            />
-          </View>
+          {!editingGoal ? (
+            <View style={common.flex0_5}>
+              <Text style={[common.inputLabelCompact, { color: colors.textSecondary }]}>
+                Initial Saved
+              </Text>
+              <TextInput
+                style={[
+                  common.inputField50,
+                  {
+                    backgroundColor: colors.background,
+                    color: colors.text,
+                    borderColor: colors.border,
+                  },
+                ]}
+                placeholder="₹0"
+                placeholderTextColor={colors.textSecondary}
+                value={currentAmount}
+                onChangeText={setCurrentAmount}
+                keyboardType="numeric"
+              />
+            </View>
+          ) : null}
         </View>
 
         <TouchableOpacity
@@ -216,4 +224,5 @@ GoalAddEditModal.displayName = 'GoalAddEditModal';
 const styles = StyleSheet.create({
   formRow: { flexDirection: 'row', marginBottom: 16 },
   deleteButton: { padding: 8 },
+  helperText: { fontSize: 12, marginTop: 6 },
 });

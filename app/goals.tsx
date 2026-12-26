@@ -11,7 +11,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
-import { insertGoal, deleteGoalAsync } from '@/db/queries';
+import { insertGoal, deleteGoalAsync, insertGoalContribution } from '@/db/queries';
 import { Goal } from '@/models/types';
 import { useNavigation } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -28,6 +28,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { GoalSortModal } from '@/components/goals/GoalSortModal';
 import { GoalDeleteModal } from '@/components/goals/GoalDeleteModal';
 import { GoalAddEditModal } from '@/components/goals/GoalAddEditModal';
+import { GoalContributionsModal } from '@/components/goals/GoalContributionsModal';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { common } from '@/styles/common';
 import { logger } from '@/utils/logger';
@@ -52,8 +53,15 @@ export default function GoalsScreen() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
+  const [isContributionsOpen, setIsContributionsOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [targetDeleteId, setTargetDeleteId] = useState<string | null>(null);
+
+  const selectedGoal = useMemo(
+    () => data.find((g) => g.id === selectedGoalId) || null,
+    [data, selectedGoalId],
+  );
 
   const scrollToTop = useCallback(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -231,6 +239,10 @@ export default function GoalsScreen() {
           <GoalCard
             item={item}
             onPress={(g) => {
+              setSelectedGoalId(g.id);
+              setIsContributionsOpen(true);
+            }}
+            onEditPress={(g) => {
               setEditingGoal(g);
               setIsModalOpen(true);
             }}
@@ -270,15 +282,34 @@ export default function GoalsScreen() {
         }}
         onSave={async (goalData) => {
           if (!user?.id) return;
+          const isCreating = !editingGoal;
+          const goalId = editingGoal?.id || generateUUID();
           const newGoal: Goal = {
-            id: editingGoal?.id || generateUUID(),
+            id: goalId,
             name: goalData.name!,
             logo: goalData.logo!,
             goal_amount: goalData.goal_amount!,
-            current_amount: goalData.current_amount!,
+            current_amount: editingGoal ? editingGoal.current_amount : goalData.current_amount!,
             user_id: user.id,
           };
           await insertGoal(newGoal);
+          if (isCreating && newGoal.current_amount > 0) {
+            await insertGoalContribution(
+              {
+                id: generateUUID(),
+                goal_id: goalId,
+                user_id: user.id,
+                amount: newGoal.current_amount,
+                note: 'Initial balance',
+                date: new Date().toISOString().slice(0, 10),
+                created_at: new Date().toISOString(),
+                sync_status: 1,
+                deleted: 0,
+              },
+              1,
+              false,
+            );
+          }
           setIsModalOpen(false);
           loadData();
           handleGoalSync(user.id).catch((err) =>
@@ -286,6 +317,19 @@ export default function GoalsScreen() {
           );
           showToast(`Goal ${editingGoal ? 'updated' : 'added'} successfully`, 'success');
         }}
+      />
+
+      <GoalContributionsModal
+        visible={isContributionsOpen}
+        onClose={() => setIsContributionsOpen(false)}
+        goal={selectedGoal}
+        userId={user?.id || ''}
+        onEditGoal={(g) => {
+          setIsContributionsOpen(false);
+          setEditingGoal(g);
+          setIsModalOpen(true);
+        }}
+        onChanged={loadData}
       />
 
       <GoalSortModal
