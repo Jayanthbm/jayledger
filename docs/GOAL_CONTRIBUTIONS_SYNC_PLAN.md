@@ -89,8 +89,8 @@ for each row execute function public.recalculate_goal_current_amount();
 
 ## 4. Rollout Checklist
 
-- [ ] Run SQL schema + RLS policies in Supabase (`jexpense` project, `zmhdqtwquiznsplclwse`).
-- [ ] Backfill opening-balance rows for existing goals with `current_amount > 0`.
-- [ ] Enable `trg_goal_contributions_recalc` trigger (optional).
+- [x] Run SQL schema + RLS policies in Supabase (`jexpense` project, `zmhdqtwquiznsplclwse`).
+- [x] Backfill opening-balance rows for existing goals with `current_amount > 0`.
+- [x] Enable `trg_goal_contributions_recalc` trigger.
 - [x] Wire `syncGoalContributions(userId)` into `src/services/sync/goalSync.ts`, `TABLES.GOAL_CONTRIBUTIONS`, and `STORAGE_KEYS.LAST_SYNC_GOAL_CONTRIBUTIONS`.
 - [ ] Test add, delete, offline queue, and cross-device sync (iPhone / iPad / Android).
