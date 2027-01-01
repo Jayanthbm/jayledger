@@ -3,14 +3,14 @@
     "name": "Jmoney",
     "slug": "jmoney",
     "scheme": "jmoney",
-    "version": "3.0.0",
+    "version": "4.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.jayanth.jmoney",
-      "buildNumber": "12"
+      "buildNumber": "13"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.jayanth.jmoney",
-      "versionCode": 12,
+      "versionCode": 13,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -73,7 +73,20 @@
       "expo-status-bar",
       "expo-font",
       "expo-router",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Jmoney to use Face ID to lock and protect your financial data."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Jmoney to attach your current location to transactions when you enable location tagging."
+        }
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "eas": {

@@ -19,29 +19,40 @@ export const useBiometrics = () => {
 
   const handleBiometricToggle = useCallback(
     async (value: boolean) => {
-      if (value) {
+      try {
         const hasHardware = await LocalAuthentication.hasHardwareAsync();
         const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
-        if (!hasHardware || !isEnrolled) {
-          showToast(
-            'Biometrics Unavailable: Your device does not support biometrics or no fingerprints/faces enrolled.',
-            'error',
-          );
-          return;
-        }
+        if (value) {
+          if (!hasHardware || !isEnrolled) {
+            showToast(
+              'Biometrics Unavailable: Your device does not support biometrics or no fingerprints/faces enrolled.',
+              'error',
+            );
+            return;
+          }
 
-        const result = await LocalAuthentication.authenticateAsync({
-          promptMessage: 'Verify biometrics to enable app lock',
-        });
+          const result = await LocalAuthentication.authenticateAsync({
+            promptMessage: 'Verify biometrics to enable app lock',
+          });
 
-        if (result.success) {
-          setUseBiometrics(true);
-          await AsyncStorage.setItem('use_biometrics', 'true');
+          if (result.success) {
+            setUseBiometrics(true);
+            await AsyncStorage.setItem('use_biometrics', 'true');
+          }
+        } else {
+          if (hasHardware && isEnrolled) {
+            const result = await LocalAuthentication.authenticateAsync({
+              promptMessage: 'Verify biometrics to disable app lock',
+            });
+            if (!result.success) return;
+          }
+          setUseBiometrics(false);
+          await AsyncStorage.setItem('use_biometrics', 'false');
         }
-      } else {
-        setUseBiometrics(false);
-        await AsyncStorage.setItem('use_biometrics', 'false');
+      } catch (e) {
+        logger.error('Error toggling biometrics:', e);
+        showToast('Unable to update biometric lock setting', 'error');
       }
     },
     [showToast],

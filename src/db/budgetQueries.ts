@@ -10,7 +10,8 @@ import { logger } from '../utils/logger';
 export const getBudgets = async (userId: string) => {
   const db = getDb();
   return db.getAllAsync<Budget>(
-    `SELECT * FROM budgets WHERE user_id = '${userId}' AND deleted = 0 ORDER BY name`,
+    'SELECT * FROM budgets WHERE user_id = ? AND deleted = 0 ORDER BY name',
+    [userId],
   );
 };
 
@@ -18,9 +19,19 @@ export const addBudget = async (budget: Omit<Budget, 'id'>) => {
   const db = getDb();
   const id = generateUUID();
   logger.info(`[DB:Budget] adding: ${budget.name}`);
-  await db.execAsync(
+  await db.runAsync(
     `INSERT INTO budgets (id, user_id, name, amount, categories, interval, logo, start_date, deleted, sync_status)
-         VALUES ('${id}', '${budget.user_id}', '${budget.name.replace(/'/g, "''")}', ${budget.amount}, '${budget.categories}', '${budget.interval}', '${budget.logo}', '${budget.start_date}', 0, 1)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)`,
+    [
+      id,
+      budget.user_id,
+      budget.name,
+      budget.amount,
+      budget.categories,
+      budget.interval,
+      budget.logo ?? null,
+      budget.start_date,
+    ],
   );
   return id;
 };
@@ -28,20 +39,39 @@ export const addBudget = async (budget: Omit<Budget, 'id'>) => {
 export const updateBudget = async (id: string, budget: Partial<Budget>) => {
   const db = getDb();
   logger.info(`[DB:Budget] updating: ${id}`);
-  let query = `UPDATE budgets SET sync_status = 1`;
-  if (budget.name) query += `, name = '${budget.name.replace(/'/g, "''")}'`;
-  if (budget.amount !== undefined) query += `, amount = ${budget.amount}`;
-  if (budget.categories) query += `, categories = '${budget.categories}'`;
-  if (budget.interval) query += `, interval = '${budget.interval}'`;
-  if (budget.logo) query += `, logo = '${budget.logo}'`;
-  if (budget.start_date) query += `, start_date = '${budget.start_date}'`;
-  query += ` WHERE id = '${id}'`;
-  await db.execAsync(query);
+  const sets: string[] = ['sync_status = 1'];
+  const params: (string | number | null)[] = [];
+  if (budget.name !== undefined) {
+    sets.push('name = ?');
+    params.push(budget.name);
+  }
+  if (budget.amount !== undefined) {
+    sets.push('amount = ?');
+    params.push(budget.amount);
+  }
+  if (budget.categories !== undefined) {
+    sets.push('categories = ?');
+    params.push(budget.categories);
+  }
+  if (budget.interval !== undefined) {
+    sets.push('interval = ?');
+    params.push(budget.interval);
+  }
+  if (budget.logo !== undefined) {
+    sets.push('logo = ?');
+    params.push(budget.logo ?? null);
+  }
+  if (budget.start_date !== undefined) {
+    sets.push('start_date = ?');
+    params.push(budget.start_date);
+  }
+  params.push(id);
+  await db.runAsync(`UPDATE budgets SET ${sets.join(', ')} WHERE id = ?`, params);
 };
 
 export const deleteBudget = async (id: string) => {
   const db = getDb();
-  await db.execAsync(`UPDATE budgets SET deleted = 1, sync_status = 1 WHERE id = '${id}'`);
+  await db.runAsync('UPDATE budgets SET deleted = 1, sync_status = 1 WHERE id = ?', [id]);
 };
 
 export const getBudgetSpending = async (

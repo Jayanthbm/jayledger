@@ -7,6 +7,7 @@ import { DashboardCard } from './DashboardCard';
 import { CircularProgress } from '../CircularProgress';
 
 import { formatCurrency } from '../../utils/formatters';
+import { usePrivacy } from '../../store/PrivacyContext';
 
 interface DashboardSummaryCardProps {
   title: string;
@@ -32,6 +33,7 @@ export const DashboardSummaryCard = React.memo(
     colors,
     loading = false,
   }: DashboardSummaryCardProps) => {
+    const { maskValue } = usePrivacy();
     const renderTrend = (current: number, previous: number | undefined, isIncome: boolean) => {
       if (previous === undefined || previous === 0) return null;
       const diff = current - previous;
@@ -73,7 +75,7 @@ export const DashboardSummaryCard = React.memo(
                 {renderTrend(expense, prevExpense, false)}
               </View>
               <Text style={[styles.rowValue, { color: colors.danger }]}>
-                {formatCurrency(expense)}
+                {maskValue(formatCurrency(expense))}
               </Text>
             </View>
             <View>
@@ -82,7 +84,7 @@ export const DashboardSummaryCard = React.memo(
                 {renderTrend(income, prevIncome, true)}
               </View>
               <Text style={[styles.rowValue, { color: colors.success }]}>
-                {formatCurrency(income)}
+                {maskValue(formatCurrency(income))}
               </Text>
             </View>
           </View>
@@ -108,9 +110,9 @@ DashboardSummaryCard.displayName = 'DashboardSummaryCard';
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
-  rowValue: { fontSize: 20, fontWeight: '800' },
+  rowValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   circularContainer: { marginLeft: 16, alignItems: 'center', justifyContent: 'center' },
-  trendText: { fontSize: 10, fontWeight: '700' },
+  trendText: { fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
   flex1: { flex: 1 },
   sectionMargin: { marginBottom: 16 },
   trendRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },

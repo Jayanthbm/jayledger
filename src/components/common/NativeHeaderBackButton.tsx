@@ -6,7 +6,7 @@ import Icon from '@expo/vector-icons/Ionicons';
 
 interface NativeHeaderBackButtonProps {
   onPress?: () => void;
-  tintColor?: any;
+  tintColor?: string;
 }
 
 export const NativeHeaderBackButton: React.FC<NativeHeaderBackButtonProps> = ({

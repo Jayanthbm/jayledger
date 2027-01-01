@@ -254,8 +254,8 @@ export const getMonthlyFilteredStats = async (
     let inc = 0,
       exp = 0;
     rows.forEach((r) => {
-      if (r.type === 'Income') inc = r.total;
-      else exp = r.total;
+      if (r.type === 'Income') inc += r.total;
+      else if (r.type === 'Expense') exp += r.total;
     });
     stats.push({ month: format(d, 'MMM yyyy'), income: inc, expense: exp });
   }
@@ -318,24 +318,6 @@ export const getReportSummaryByGroup = async (
      GROUP BY group_name
      ORDER BY amount DESC`,
     [userId, type, month, year],
-  );
-};
-
-export const getReportYearlySummaryByGroup = async (userId: string, type: string, year: string) => {
-  const db = getDb();
-  return db.getAllAsync<{
-    group_id: string;
-    group_name: string;
-    amount: number;
-  }>(
-    `SELECT group_id, group_name, SUM(amount) as amount
-     FROM transactions
-     WHERE user_id = ? AND deleted = 0 AND type = ?
-       AND strftime('%Y', date) = ?
-       AND group_id IS NOT NULL AND group_id != 'null' AND group_id != 'undefined' AND group_id != ''
-     GROUP BY group_name
-     ORDER BY amount DESC`,
-    [userId, type, year],
   );
 };
 

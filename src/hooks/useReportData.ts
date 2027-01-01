@@ -36,9 +36,7 @@ export const useReportData = ({ reportType, initialType = 'Expense' }: UseReport
   const maxDate = useMemo(() => endOfMonth(new Date()), []);
   const monthStr = (month + 1).toString().padStart(2, '0');
   const isSummary = ['monthlySummary', 'yearlySummary'].includes(reportType);
-  const isYearly = ['yearlySummary', 'transactionsByYear', 'yearlyPayees', 'yearlyGroup'].includes(
-    reportType,
-  );
+  const isYearly = ['yearlySummary', 'transactionsByYear', 'yearlyPayees'].includes(reportType);
 
   const isCurrentPeriod = useMemo(() => {
     const now = new Date();

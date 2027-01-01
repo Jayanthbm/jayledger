@@ -1,6 +1,6 @@
 # JMoney (JayLedger)
 
-A modern, high-performance personal finance and expense tracker built with **React Native**, **Expo (SDK 58)**, **TypeScript**, **Expo SQLite**, and **Supabase**. Designed with native iOS (SwiftUI) and Android (Jetpack Compose / Material 3) integrations, offline-first architecture, and biometric security.
+A modern, high-performance personal finance and expense tracker built with **React Native**, **Expo (SDK 59)**, **TypeScript**, **Expo SQLite**, and **Supabase**. Designed with native iOS (SwiftUI) and Android (Jetpack Compose / Material 3) integrations, offline-first architecture, and biometric security.
 
 ---
 
@@ -34,7 +34,8 @@ A modern, high-performance personal finance and expense tracker built with **Rea
 
 - **Visual Trends & Charts**: Monthly/weekly cash flow comparison, category distribution, and payee breakdowns.
 - **Calendar View**: Day-by-day financial calendar showing daily spend totals and clickable date transaction details.
-- **Export & Backup**: Export transaction history to CSV/JSON format.
+- **Sync Health & Privacy Mode**: Per-table pending sync counts modal and 1-tap Privacy Mode toggle on the Dashboard.
+- _(CSV/JSON export and CSV import live on the companion macOS app, `jmoney-mac`.)_
 
 ### 5. Management Modules
 
@@ -58,17 +59,17 @@ A modern, high-performance personal finance and expense tracker built with **Rea
 
 ## Tech Stack
 
-| Technology               | Purpose                                                    |
-| ------------------------ | ---------------------------------------------------------- |
-| **React Native (0.83+)** | Core mobile application framework                          |
-| **Expo (SDK 58)**        | Managed workflow, native modules & prebuild capabilities   |
-| **Expo Router**          | File-based typed routing (`app/` directory)                |
-| **TypeScript**           | Strict end-to-end type safety                              |
-| **Expo SQLite**          | Local relational offline-first storage                     |
-| **Supabase**             | Cloud authentication, remote database, and real-time sync  |
-| **@shopify/flash-list**  | High-performance virtualized list rendering                |
-| **@expo/ui**             | Native SwiftUI (iOS) and Jetpack Compose (Android) bridges |
-| **date-fns**             | Modular date arithmetic and formatting                     |
+| Technology                | Purpose                                                    |
+| ------------------------- | ---------------------------------------------------------- |
+| **React Native (0.89.1)** | Core mobile application framework                          |
+| **Expo (SDK 59)**         | Managed workflow, native modules & prebuild capabilities   |
+| **Expo Router**           | File-based typed routing (`app/` directory)                |
+| **TypeScript**            | Strict end-to-end type safety                              |
+| **Expo SQLite**           | Local relational offline-first storage                     |
+| **Supabase**              | Cloud authentication, remote database, and real-time sync  |
+| **@shopify/flash-list**   | High-performance virtualized list rendering                |
+| **@expo/ui**              | Native SwiftUI (iOS) and Jetpack Compose (Android) bridges |
+| **date-fns**              | Modular date arithmetic and formatting                     |
 
 ---
 

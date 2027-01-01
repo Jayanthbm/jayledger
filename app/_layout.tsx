@@ -1,50 +1,44 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { AppState, Platform, LogBox } from 'react-native';
+import { AppState, Platform, LogBox, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
 LogBox.ignoreLogs([
   '[Reanimated] dependencies should only be used in web implementation.',
   'dependencies should only be used in web implementation.',
 ]);
-
-// Filter out reanimated web warning from terminal Metro output
-if (typeof (globalThis as any).__DEV__ !== 'undefined' && (globalThis as any).__DEV__) {
-  const originalWarn = console.warn;
-  console.warn = (...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      args[0].includes('dependencies should only be used in web implementation')
-    ) {
-      return;
-    }
-    originalWarn(...args);
-  };
-}
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useTheme, ThemeProvider } from '../src/store/ThemeContext';
 import { useAuth, AuthProvider } from '../src/store/AuthContext';
 import { ToastProvider } from '../src/store/ToastContext';
+import { PrivacyProvider } from '../src/store/PrivacyContext';
 import { initDB } from '../src/db/database';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BiometricLock } from '../src/components/BiometricLock';
 import { QuickActionHandler } from '../src/components/QuickActionHandler';
+import { ForegroundSyncHandler } from '../src/components/ForegroundSyncHandler';
 import { NativeKeyboardToolbar } from '../src/components/common';
 import { common } from '../src/styles/common';
+import { logger } from '../src/utils/logger';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const appState = useRef(AppState.currentState);
 
-  console.log('[RootLayout] Rendering. dbReady:', dbReady, 'isLocked:', isLocked);
-
   useEffect(() => {
     const checkBiometrics = async () => {
-      const useBiometrics = await AsyncStorage.getItem('use_biometrics');
-      if (useBiometrics === 'true') {
-        setIsLocked(true);
+      try {
+        const useBiometrics = await AsyncStorage.getItem('use_biometrics');
+        if (useBiometrics === 'true') {
+          setIsLocked(true);
+        }
+      } catch (e) {
+        logger.warn('[RootLayout] Failed reading biometric preference:', e);
       }
     };
     checkBiometrics();
@@ -64,35 +58,65 @@ export default function RootLayout() {
     };
   }, []);
 
+  const setupDB = useCallback(async () => {
+    setDbError(null);
+    try {
+      logger.log('[App] Starting DB setup...');
+      await initDB();
+      logger.log('[App] DB setup complete. Setting dbReady = true');
+      setDbReady(true);
+    } catch (e) {
+      logger.error('Database initialization failed:', e);
+      setDbError(e instanceof Error ? e.message : 'Failed to initialize local database.');
+    }
+  }, []);
+
   useEffect(() => {
-    async function setupDB() {
+    let active = true;
+    (async () => {
       try {
-        console.log('[App] Starting DB setup...');
+        logger.log('[App] Starting DB setup...');
         await initDB();
-        console.log('[App] DB setup complete. Setting dbReady = true');
+        if (!active) return;
+        logger.log('[App] DB setup complete. Setting dbReady = true');
         setDbReady(true);
       } catch (e) {
-        console.error('Database initialization failed:', e);
+        if (!active) return;
+        logger.error('Database initialization failed:', e);
+        setDbError(e instanceof Error ? e.message : 'Failed to initialize local database.');
       }
-    }
-    setupDB();
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const onLayoutRootView = useCallback(async () => {
-    if (dbReady) {
-      console.log('[App] DB ready, hiding splash screen');
+    if (dbReady || dbError) {
       await SplashScreen.hideAsync().catch(() => {});
     }
-  }, [dbReady]);
+  }, [dbReady, dbError]);
 
   // Safety fallback: Hide splash screen after 3 seconds regardless of DB state
   useEffect(() => {
     const timer = setTimeout(() => {
-      console.log('[App] Splash screen safety timeout triggered, forcing hide');
+      logger.log('[App] Splash screen safety timeout triggered, forcing hide');
       SplashScreen.hideAsync().catch(() => {});
     }, 3000);
     return () => clearTimeout(timer);
   }, []);
+
+  if (dbError) {
+    return (
+      <View style={layoutStyles.errorContainer} onLayout={onLayoutRootView}>
+        <Text style={layoutStyles.errorTitle}>Database Error</Text>
+        <Text style={layoutStyles.errorMessage}>{dbError}</Text>
+        <TouchableOpacity style={layoutStyles.retryButton} onPress={setupDB}>
+          <Text style={layoutStyles.retryText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   if (!dbReady) {
     return null;
@@ -103,15 +127,57 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider>
           <AuthProvider>
-            <ToastProvider>
-              {isLocked ? <BiometricLock onUnlock={() => setIsLocked(false)} /> : <RootLayoutNav />}
-            </ToastProvider>
+            <PrivacyProvider>
+              <ToastProvider>
+                <View style={common.flex1}>
+                  <RootLayoutNav />
+                  {isLocked && (
+                    <View style={StyleSheet.absoluteFill}>
+                      <BiometricLock onUnlock={() => setIsLocked(false)} />
+                    </View>
+                  )}
+                </View>
+              </ToastProvider>
+            </PrivacyProvider>
           </AuthProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
+const layoutStyles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: '#111827',
+  },
+  errorTitle: {
+    color: '#F9FAFB',
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  errorMessage: {
+    color: '#9CA3AF',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: '#3B82F6',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+});
 
 function RootLayoutNav() {
   const { session, loading } = useAuth();
@@ -136,6 +202,7 @@ function RootLayoutNav() {
   return (
     <>
       <QuickActionHandler />
+      <ForegroundSyncHandler />
       <Stack
         screenOptions={{
           headerShown: false,

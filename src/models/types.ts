@@ -34,6 +34,7 @@ export interface Goal {
   logo: string;
   goal_amount: number;
   current_amount: number;
+  target_date?: string | null;
   user_id: string;
   sync_status?: number;
 }

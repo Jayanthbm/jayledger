@@ -9,6 +9,7 @@ import { common } from '../../styles/common';
 import { ProgressBar } from '../ProgressBar';
 
 import { formatCurrency } from '../../utils/formatters';
+import { getGoalMilestone, getRequiredMonthlySaving } from '../../utils/goalHelpers';
 
 import { cardStyles } from '../../styles/cardStyles';
 
@@ -25,6 +26,12 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }
   const progress = Math.min(rawProgress, 100);
   const progressDisplay = Math.round(progress);
   const remaining = Math.max(item.goal_amount - item.current_amount, 0);
+  const milestone = getGoalMilestone(progressDisplay);
+  const monthlyPlan = getRequiredMonthlySaving(
+    item.goal_amount,
+    item.current_amount,
+    item.target_date,
+  );
 
   return (
     <TouchableOpacity
@@ -84,13 +91,50 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }
       />
 
       <View style={cardStyles.statsRow}>
-        <Text style={[styles.percentLabel, { color: colors.primary }]}>
-          {progressDisplay}% Complete
-        </Text>
+        <View style={styles.percentRow}>
+          <Text
+            style={[
+              styles.percentLabel,
+              { color: progress >= 100 ? colors.success : colors.primary },
+            ]}
+          >
+            {progressDisplay}% Complete
+          </Text>
+          {milestone && (
+            <View
+              style={[
+                styles.milestoneBadge,
+                { backgroundColor: (progress >= 100 ? colors.success : colors.primary) + '1F' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.milestoneText,
+                  { color: progress >= 100 ? colors.success : colors.primary },
+                ]}
+              >
+                {milestone}
+              </Text>
+            </View>
+          )}
+        </View>
         <Text style={[styles.remainingLabel, { color: colors.textSecondary }]}>
           {formatCurrency(remaining)} left
         </Text>
       </View>
+
+      {monthlyPlan && (
+        <Text
+          style={[
+            styles.targetPlanLabel,
+            { color: monthlyPlan.overdue ? colors.danger : colors.textSecondary },
+          ]}
+        >
+          {monthlyPlan.overdue
+            ? `Past target date (${item.target_date?.slice(0, 10)})`
+            : `Save ${formatCurrency(monthlyPlan.perMonth)}/mo · ${monthlyPlan.monthsLeft} mo left`}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 };
@@ -127,12 +171,34 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 8,
   },
+  percentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   percentLabel: {
     fontSize: 13,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  milestoneBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  milestoneText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   remainingLabel: {
     fontSize: 12,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  targetPlanLabel: {
+    marginTop: 6,
+    fontSize: 11,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
 });

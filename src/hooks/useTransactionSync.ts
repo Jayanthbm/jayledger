@@ -1,8 +1,9 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useFocusEffect } from 'expo-router/react-navigation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Session } from '@supabase/supabase-js';
 import { syncTransactions, needsTransactionSync } from '../services/syncService';
+import { STORAGE_KEYS } from '../constants';
 import { getRelativeTime } from '../utils/dateUtils';
 import { logger } from '../utils/logger';
 import { useToast } from '../store/ToastContext';
@@ -11,18 +12,28 @@ export const useTransactionSync = (session: Session | null, onSyncComplete: () =
   const { showToast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<string>('');
-  const [isAutoSyncing, setIsAutoSyncing] = useState(false);
+  const isAutoSyncingRef = useRef(false);
+  const isSyncingRef = useRef(false);
 
   const performSync = useCallback(
     async (manual: boolean) => {
-      if (!session?.user?.id || isSyncing || (isAutoSyncing && !manual)) return;
+      const userId = session?.user?.id;
+      if (!userId || isSyncingRef.current || (isAutoSyncingRef.current && !manual)) return;
 
-      if (manual) setIsSyncing(true);
-      else setIsAutoSyncing(true);
+      if (manual) {
+        isSyncingRef.current = true;
+        setIsSyncing(true);
+      } else {
+        isAutoSyncingRef.current = true;
+      }
 
       try {
-        await syncTransactions(session.user.id, manual);
-        const lastTxSync = await AsyncStorage.getItem(`@last_sync_transactions_${session.user.id}`);
+        // manual = true -> full/force sync (isPartial = false)
+        // manual = false -> incremental partial sync (isPartial = true)
+        await syncTransactions(userId, !manual);
+        const lastTxSync = await AsyncStorage.getItem(
+          `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`,
+        );
         if (lastTxSync) setLastSyncTime(getRelativeTime(lastTxSync));
 
         if (manual) {
@@ -33,11 +44,15 @@ export const useTransactionSync = (session: Session | null, onSyncComplete: () =
         logger.error(`${manual ? 'Manual' : 'Auto'} sync error:`, e);
         if (manual) showToast('Sync failed', 'error');
       } finally {
-        if (manual) setIsSyncing(false);
-        else setIsAutoSyncing(false);
+        if (manual) {
+          isSyncingRef.current = false;
+          setIsSyncing(false);
+        } else {
+          isAutoSyncingRef.current = false;
+        }
       }
     },
-    [session, isSyncing, isAutoSyncing, onSyncComplete, showToast],
+    [session, onSyncComplete, showToast],
   );
 
   const handleManualSync = useCallback(() => performSync(true), [performSync]);
@@ -45,18 +60,18 @@ export const useTransactionSync = (session: Session | null, onSyncComplete: () =
   // Auto Sync Check on Focus
   useFocusEffect(
     useCallback(() => {
+      const userId = session?.user?.id;
       const autoSync = async () => {
-        if (session?.user?.id) {
-          let lastTxSync = await AsyncStorage.getItem(`@last_sync_transactions_${session.user.id}`);
+        if (userId) {
+          const storageKey = `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`;
+          let lastTxSync = await AsyncStorage.getItem(storageKey);
           const needsSync =
-            (await needsTransactionSync(session.user.id)) ||
-            !lastTxSync ||
-            !lastTxSync.includes('T');
+            (await needsTransactionSync(userId)) || !lastTxSync || !lastTxSync.includes('T');
           if (needsSync) {
-            performSync(false);
+            await performSync(false);
           }
 
-          lastTxSync = await AsyncStorage.getItem(`@last_sync_transactions_${session.user.id}`);
+          lastTxSync = await AsyncStorage.getItem(storageKey);
           if (lastTxSync) {
             setLastSyncTime(getRelativeTime(lastTxSync));
           }

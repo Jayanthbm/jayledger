@@ -8,6 +8,7 @@ import {
 } from '../db/queries';
 
 import { mapTransactionsToFlashList, FlashListItem } from '../utils/dataMappers';
+import { fuzzyMatches } from '../utils/transactionHelpers';
 
 export interface TransactionFetchParams {
   userId: string;
@@ -34,44 +35,58 @@ export const fetchTransactions = async ({
 }> => {
   const db = getDb();
 
-  let query = `SELECT * FROM transactions WHERE user_id = '${userId}' AND deleted = 0`;
+  const clauses: string[] = ['user_id = ?', 'deleted = 0'];
+  const args: (string | number)[] = [userId];
 
-  // Search logic
-  if (search.trim()) {
-    const s = search.trim().replace(/'/g, "''");
-    if (/^-?\d+(\.\d+)?$/.test(s)) {
-      query += ` AND amount = ${s}`;
-    } else {
-      query += ` AND (description LIKE '%${s}%' OR CAST(amount AS TEXT) LIKE '%${s}%')`;
-    }
+  const trimmedSearch = search.trim();
+  const isNumericSearch = trimmedSearch.length > 0 && /^-?\d+(\.\d+)?$/.test(trimmedSearch);
+  if (isNumericSearch) {
+    clauses.push('amount = ?');
+    args.push(parseFloat(trimmedSearch));
   }
 
-  // Filter logic
   if (selectedCats.length > 0) {
-    const catIdsString = selectedCats.map((id) => `'${id}'`).join(',');
-    query += ` AND category_id IN (${catIdsString})`;
+    clauses.push(`category_id IN (${selectedCats.map(() => '?').join(',')})`);
+    args.push(...selectedCats);
   }
 
   if (selectedPayees.length > 0) {
-    const payeeIdsString = selectedPayees.map((id) => `'${id}'`).join(',');
-    query += ` AND payee_id IN (${payeeIdsString})`;
+    clauses.push(`payee_id IN (${selectedPayees.map(() => '?').join(',')})`);
+    args.push(...selectedPayees);
   }
 
   if (selectedGroups.length > 0) {
-    const groupIdsString = selectedGroups.map((id) => `'${id}'`).join(',');
-    query += ` AND group_id IN (${groupIdsString})`;
+    clauses.push(`group_id IN (${selectedGroups.map(() => '?').join(',')})`);
+    args.push(...selectedGroups);
   }
 
   if (startDate) {
-    query += ` AND date >= '${startDate}'`;
+    clauses.push('date >= ?');
+    args.push(startDate);
   }
   if (endDate) {
-    query += ` AND date <= '${endDate}'`;
+    clauses.push('date <= ?');
+    args.push(endDate);
   }
 
-  query += ` ORDER BY date DESC, transaction_timestamp DESC`;
+  const query = `SELECT * FROM transactions WHERE ${clauses.join(' AND ')} ORDER BY date DESC, transaction_timestamp DESC`;
+  let rows = await db.getAllAsync<Transaction>(query, args);
 
-  const rows = await db.getAllAsync<Transaction>(query);
+  if (trimmedSearch && !isNumericSearch) {
+    rows = rows.filter((tx) => {
+      const haystack = [
+        tx.description,
+        tx.category_name,
+        tx.payee_name,
+        tx.group_name,
+        String(tx.amount),
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return fuzzyMatches(haystack, trimmedSearch);
+    });
+  }
+
   return mapTransactionsToFlashList(rows);
 };
 

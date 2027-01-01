@@ -3,60 +3,78 @@ import { getDb } from '../../db/database';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isOnline, syncLog } from './baseSync';
 import { STORAGE_KEYS, TABLES } from '../../constants';
+import { logger } from '../../utils/logger';
 
 /**
  * Pushes unsynced local goals to Supabase.
  */
-export const pushLocalGoals = async (userId: string) => {
-  if (!(await isOnline())) return;
+export const pushLocalGoals = async (userId: string): Promise<boolean> => {
+  if (!(await isOnline())) return false;
 
   const db = getDb();
   const unsyncedGoals = await db.getAllAsync<{
     id: string;
     name: string;
-    logo: string;
+    logo: string | null;
     goal_amount: number;
     current_amount: number;
+    target_date?: string | null;
     user_id: string;
     sync_status: number;
     deleted: number;
-  }>(`SELECT * FROM goals WHERE user_id = '${userId}' AND sync_status = 1`);
+  }>('SELECT * FROM goals WHERE user_id = ? AND sync_status = 1', [userId]);
 
-  if (unsyncedGoals.length === 0) return;
+  if (unsyncedGoals.length === 0) return true;
 
   syncLog('Goals', `Pushing ${unsyncedGoals.length} unsynced goals...`);
+  let allSucceeded = true;
 
   for (const goal of unsyncedGoals) {
-    let success = false;
     if (goal.deleted === 1) {
       const { error } = await supabase.from(TABLES.GOALS).delete().eq('id', goal.id);
-      if (!error) success = true;
+      if (!error) {
+        await db.runAsync('DELETE FROM goals WHERE id = ?', [goal.id]);
+      } else {
+        allSucceeded = false;
+        logger.error(`[Sync:Goals] Error deleting goal ${goal.id}:`, error);
+      }
     } else {
-      const { sync_status: _sync, deleted: _del, ...goalToPush } = goal;
+      const goalToPush: Record<string, unknown> = {
+        id: goal.id,
+        name: goal.name,
+        logo: goal.logo ?? null,
+        goal_amount: goal.goal_amount,
+        current_amount: goal.current_amount,
+        user_id: goal.user_id,
+      };
+      if (goal.target_date !== undefined) {
+        goalToPush.target_date = goal.target_date ?? null;
+      }
       const { error } = await supabase
         .from(TABLES.GOALS)
         .upsert([goalToPush], { onConflict: 'id' });
-      if (!error) success = true;
-    }
-
-    if (success) {
-      if (goal.deleted === 1) {
-        await db.execAsync(`DELETE FROM goals WHERE id = '${goal.id}'`);
+      if (!error) {
+        await db.runAsync('UPDATE goals SET sync_status = 0 WHERE id = ?', [goal.id]);
       } else {
-        await db.execAsync(`UPDATE goals SET sync_status = 0 WHERE id = '${goal.id}'`);
+        allSucceeded = false;
+        logger.error(`[Sync:Goals] Error pushing goal ${goal.id}:`, error);
       }
     }
   }
+
+  return allSucceeded;
 };
 
 /**
- * Syncs goals from Supabase to local DB.
+ * Syncs goals and contributions from Supabase to local DB safely.
+ * Pushes contributions first so remote triggers update current_amount before pulling goals.
  */
 export const syncGoals = async (userId: string) => {
   if (!userId || !(await isOnline())) return;
 
   syncLog('Goals', 'Starting Sync...');
   await pushLocalGoals(userId);
+  await pushLocalGoalContributions(userId);
 
   const db = getDb();
   const { data: goals, error } = await supabase
@@ -64,15 +82,34 @@ export const syncGoals = async (userId: string) => {
     .select('*')
     .eq('user_id', userId);
 
-  if (!error && goals) {
+  if (error) {
+    logger.error('[Sync:Goals] Error pulling goals:', error);
+    throw error;
+  }
+
+  if (goals) {
     await db.withTransactionAsync(async () => {
-      await db.execAsync(`DELETE FROM goals WHERE user_id = '${userId}'`);
+      const pendingRows = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM goals WHERE user_id = ? AND sync_status = 1',
+        [userId],
+      );
+      const pendingIds = new Set(pendingRows.map((r) => r.id));
+
+      await db.runAsync('DELETE FROM goals WHERE user_id = ? AND sync_status = 0', [userId]);
       for (const item of goals) {
-        const name = (item.name || '').replace(/'/g, "''");
-        const logo = (item.logo || '').replace(/'/g, "''");
-        await db.execAsync(
-          `INSERT OR REPLACE INTO goals (id, name, logo, goal_amount, current_amount, user_id, sync_status, deleted)
-           VALUES ('${item.id}', '${name}', '${logo}', ${item.goal_amount || 0}, ${item.current_amount || 0}, '${item.user_id}', 0, 0)`,
+        if (pendingIds.has(item.id)) continue;
+        await db.runAsync(
+          `INSERT OR REPLACE INTO goals (id, name, logo, goal_amount, current_amount, target_date, user_id, sync_status, deleted)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+          [
+            item.id,
+            item.name ?? '',
+            item.logo ?? null,
+            item.goal_amount || 0,
+            item.current_amount || 0,
+            item.target_date ?? null,
+            item.user_id,
+          ],
         );
       }
     });
@@ -83,7 +120,7 @@ export const syncGoals = async (userId: string) => {
     );
   }
 
-  await syncGoalContributions(userId);
+  await pullGoalContributions(userId);
 };
 
 /**
@@ -104,7 +141,7 @@ export const pushLocalGoalContributions = async (userId: string) => {
     created_at: string | null;
     sync_status: number;
     deleted: number;
-  }>(`SELECT * FROM goal_contributions WHERE user_id = ? AND sync_status = 1`, [userId]);
+  }>('SELECT * FROM goal_contributions WHERE user_id = ? AND sync_status = 1', [userId]);
 
   if (unsynced.length === 0) return;
 
@@ -118,10 +155,11 @@ export const pushLocalGoalContributions = async (userId: string) => {
         .eq('id', entry.id)
         .eq('user_id', userId);
       if (error) {
+        logger.error('[Sync:GoalContributions] Push delete error:', error);
         syncLog('GoalContributions', `Push delete skipped: ${error.message}`);
         return;
       }
-      await db.runAsync(`DELETE FROM goal_contributions WHERE id = ? AND user_id = ?`, [
+      await db.runAsync('DELETE FROM goal_contributions WHERE id = ? AND user_id = ?', [
         entry.id,
         userId,
       ]);
@@ -143,26 +181,19 @@ export const pushLocalGoalContributions = async (userId: string) => {
         { onConflict: 'id' },
       );
       if (error) {
+        logger.error('[Sync:GoalContributions] Push upsert error:', error);
         syncLog('GoalContributions', `Push upsert skipped: ${error.message}`);
         return;
       }
       await db.runAsync(
-        `UPDATE goal_contributions SET sync_status = 0 WHERE id = ? AND user_id = ?`,
+        'UPDATE goal_contributions SET sync_status = 0 WHERE id = ? AND user_id = ?',
         [entry.id, userId],
       );
     }
   }
 };
 
-/**
- * Syncs goal contributions from Supabase to local SQLite.
- * Safe to run before the remote table exists (errors are logged and skipped).
- */
-export const syncGoalContributions = async (userId: string) => {
-  if (!userId || !(await isOnline())) return;
-
-  await pushLocalGoalContributions(userId);
-
+const pullGoalContributions = async (userId: string) => {
   const db = getDb();
   const { data: rows, error } = await supabase
     .from(TABLES.GOAL_CONTRIBUTIONS)
@@ -170,17 +201,24 @@ export const syncGoalContributions = async (userId: string) => {
     .eq('user_id', userId);
 
   if (error) {
+    logger.error('[Sync:GoalContributions] Pull error:', error);
     syncLog('GoalContributions', `Pull skipped: ${error.message}`);
     return;
   }
   if (!rows) return;
 
   await db.withTransactionAsync(async () => {
-    await db.runAsync(`DELETE FROM goal_contributions WHERE user_id = ? AND sync_status = 0`, [
+    const pendingRows = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM goal_contributions WHERE user_id = ? AND sync_status = 1',
+      [userId],
+    );
+    const pendingIds = new Set(pendingRows.map((r) => r.id));
+
+    await db.runAsync('DELETE FROM goal_contributions WHERE user_id = ? AND sync_status = 0', [
       userId,
     ]);
     for (const item of rows) {
-      if (item.deleted) continue;
+      if (item.deleted || pendingIds.has(item.id)) continue;
       await db.runAsync(
         `INSERT OR REPLACE INTO goal_contributions
          (id, goal_id, user_id, amount, note, date, created_at, sync_status, deleted)
@@ -203,4 +241,13 @@ export const syncGoalContributions = async (userId: string) => {
     `${STORAGE_KEYS.LAST_SYNC_GOAL_CONTRIBUTIONS}${userId}`,
     new Date().toISOString(),
   );
+};
+
+/**
+ * Syncs goal contributions from Supabase to local SQLite.
+ */
+export const syncGoalContributions = async (userId: string) => {
+  if (!userId || !(await isOnline())) return;
+  await pushLocalGoalContributions(userId);
+  await pullGoalContributions(userId);
 };

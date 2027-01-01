@@ -10,6 +10,7 @@ import { ConfirmationSheet } from '@/components/common/ConfirmationSheet';
 import { SettingRow } from '@/components/common/SettingRow';
 import { NativeSwitch } from '@/components/common/NativeSwitch';
 import { ThemeModeSelector } from '@/components/settings/ThemeModeSelector';
+import { SyncHealthModal } from '@/components/settings/SyncHealthModal';
 
 import { useBiometrics } from '@/hooks/useBiometrics';
 import { useAppSettings } from '@/hooks/useAppSettings';
@@ -43,6 +44,7 @@ export default function SettingsScreen() {
   const [reminderModalVisible, setReminderModalVisible] = useState(false);
   const [resetModalVisible, setResetModalVisible] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [syncHealthVisible, setSyncHealthVisible] = useState(false);
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);
 
   useEffect(() => {
@@ -234,6 +236,14 @@ export default function SettingsScreen() {
               isLoading={isSyncing}
               showArrow={true}
             />
+            <View style={styles.divider} />
+            <SettingRow
+              icon="health-and-safety"
+              title="Sync Health"
+              value="View pending local changes"
+              onPress={() => setSyncHealthVisible(true)}
+              showArrow={true}
+            />
           </View>
 
           {/* Section: Account */}
@@ -258,6 +268,14 @@ export default function SettingsScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Sync Health Modal */}
+      <SyncHealthModal
+        visible={syncHealthVisible}
+        userId={user?.id}
+        onClose={() => setSyncHealthVisible(false)}
+        onSyncNow={handleManualSync}
+      />
 
       {/* Reminder Selection Bottom Sheet */}
       <BottomSheet

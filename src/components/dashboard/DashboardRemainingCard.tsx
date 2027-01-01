@@ -6,6 +6,7 @@ import { DashboardCard } from './DashboardCard';
 import { ProgressBar } from '../ProgressBar';
 
 import { formatCurrency } from '../../utils/formatters';
+import { usePrivacy } from '../../store/PrivacyContext';
 
 interface DashboardRemainingProps {
   monthIncome: number;
@@ -24,9 +25,20 @@ export const DashboardRemainingCard = React.memo(
     colors,
     loading = false,
   }: DashboardRemainingProps) => {
+    const { maskValue } = usePrivacy();
     const remaining = monthIncome - monthExpense;
     const isOverspent = remaining < 0;
     const spentPercent = (monthExpense / (monthIncome || 1)) * 100;
+
+    const paceLabel = useMemo(() => {
+      const now = new Date();
+      const dayOfMonth = now.getDate();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const monthProgress = (dayOfMonth / daysInMonth) * 100;
+      const diff = spentPercent - monthProgress;
+      const status = diff > 10 ? 'ahead of pace' : diff < -10 ? 'under pace' : 'on pace';
+      return `Day ${dayOfMonth}/${daysInMonth} · ${status}`;
+    }, [spentPercent]);
 
     const expenseDelta = useMemo(() => {
       if (prevMonthExpense === undefined || prevMonthExpense <= 0) return null;
@@ -53,7 +65,7 @@ export const DashboardRemainingCard = React.memo(
         loading={loading}
       >
         <Text style={[styles.mainAmount, { color: isOverspent ? colors.danger : colors.text }]}>
-          {formatCurrency(Math.abs(remaining))}
+          {maskValue(formatCurrency(Math.abs(remaining)))}
         </Text>
         <ProgressBar
           progress={spentPercent}
@@ -63,7 +75,7 @@ export const DashboardRemainingCard = React.memo(
         />
         <View style={styles.labelsRow}>
           <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
-            {spentPercent.toFixed(0)}% Spent
+            {spentPercent.toFixed(0)}% Spent · {paceLabel}
           </Text>
           {expenseDelta ? (
             <View style={styles.deltaRow}>
@@ -91,14 +103,19 @@ export const DashboardRemainingCard = React.memo(
 DashboardRemainingCard.displayName = 'DashboardRemainingCard';
 
 const styles = StyleSheet.create({
-  mainAmount: { fontSize: 36, fontWeight: '800', marginBottom: 16 },
+  mainAmount: {
+    fontSize: 36,
+    fontWeight: '800',
+    marginBottom: 16,
+    fontVariant: ['tabular-nums'],
+  },
   labelsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 8,
   },
-  progressLabel: { fontSize: 12, fontWeight: '600' },
+  progressLabel: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   deltaRow: { flexDirection: 'row', alignItems: 'center' },
   deltaLabel: { marginLeft: 2 },
 });

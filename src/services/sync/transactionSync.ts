@@ -13,23 +13,26 @@ import {
 
 /**
  * Pushes unsynced local transactions to Supabase.
+ * Returns true if all pushes succeeded, false if any error occurred.
  */
-export const pushLocalTransactions = async (userId: string) => {
-  if (!(await isOnline())) return;
+export const pushLocalTransactions = async (userId: string): Promise<boolean> => {
+  if (!(await isOnline())) return false;
 
   const db = getDb();
   const unsyncedTx = await getUnsyncedTransactions(userId);
 
-  if (unsyncedTx.length === 0) return;
+  if (unsyncedTx.length === 0) return true;
 
   syncLog('Transactions', `Pushing ${unsyncedTx.length} unsynced transactions...`);
+  let allSucceeded = true;
 
   for (const tx of unsyncedTx) {
     if (tx.deleted === 1) {
       const { error } = await supabase.from(TABLES.TRANSACTIONS).delete().eq('id', tx.id);
       if (!error) {
-        await db.execAsync(`DELETE FROM transactions WHERE id = '${tx.id}'`);
+        await db.runAsync('DELETE FROM transactions WHERE id = ?', [tx.id]);
       } else {
+        allSucceeded = false;
         logger.error(`[Sync:Transactions] Error deleting transaction ${tx.id}:`, error);
       }
       continue;
@@ -42,12 +45,12 @@ export const pushLocalTransactions = async (userId: string) => {
       transaction_timestamp: toSupabaseTransactionTimestamp(tx.transaction_timestamp),
       description: tx.description || '',
       category_id: tx.category_id,
-      payee_id: tx.payee_id === 'null' ? null : tx.payee_id || null,
-      group_id: tx.group_id === 'null' ? null : tx.group_id || null,
+      payee_id: tx.payee_id === 'null' ? null : (tx.payee_id ?? null),
+      group_id: tx.group_id === 'null' ? null : (tx.group_id ?? null),
       type: tx.type || 'Expense',
       product_link: tx.product_link || null,
-      latitude: tx.latitude || null,
-      longitude: tx.longitude || null,
+      latitude: tx.latitude ?? null,
+      longitude: tx.longitude ?? null,
       created_at: tx.created_at || new Date().toISOString(),
       updated_at: tx.updated_at || new Date().toISOString(),
       ...(tx.tid && tx.tid !== 0 ? { tid: tx.tid } : {}),
@@ -59,13 +62,15 @@ export const pushLocalTransactions = async (userId: string) => {
       .select('tid');
 
     if (error) {
+      allSucceeded = false;
       logger.error(`[Sync:Transactions] Error pushing transaction ${tx.id}:`, error);
     } else {
       const newTid = data?.[0]?.tid;
       if (newTid) {
-        await db.execAsync(
-          `UPDATE transactions SET tid = ${newTid}, sync_status = 0 WHERE id = '${tx.id}'`,
-        );
+        await db.runAsync('UPDATE transactions SET tid = ?, sync_status = 0 WHERE id = ?', [
+          newTid,
+          tx.id,
+        ]);
         logger.info(`[Sync:Transactions] Pushed ${tx.id}, new tid: ${newTid}`);
       } else {
         await updateTransactionSyncStatus(tx.id, 0);
@@ -73,33 +78,44 @@ export const pushLocalTransactions = async (userId: string) => {
       }
     }
   }
+
+  return allSucceeded;
+};
+
+type RemoteTransactionRow = Transaction & {
+  categories: { name: string; icon: string; app_icon: string } | null;
+  payees: { name: string; logo: string } | null;
+  transaction_groups: { name: string } | null;
 };
 
 /**
- * Syncs transactions from Supabase to local DB.
+ * Syncs transactions from Supabase to local DB safely (never deletes before fetch succeeds).
  */
 export const syncTransactions = async (userId: string, isPartial = true) => {
   if (!userId || !(await isOnline())) return;
 
   syncLog('Transactions', `Starting ${isPartial ? 'Partial' : 'Force'} Sync...`);
 
-  await pushLocalTransactions(userId);
+  const pushOk = await pushLocalTransactions(userId);
+  if (!pushOk && !isPartial) {
+    throw new Error('Aborting full transaction sync because local changes failed to upload.');
+  }
 
   const db = getDb();
   let lastTid = 0;
 
   if (isPartial) {
     const localMax = await db.getFirstAsync<{ max_tid: number }>(
-      `SELECT MAX(tid) as max_tid FROM transactions WHERE user_id = '${userId}'`,
+      'SELECT MAX(tid) as max_tid FROM transactions WHERE user_id = ?',
+      [userId],
     );
     lastTid = localMax?.max_tid || 0;
-  } else {
-    await db.execAsync(`DELETE FROM transactions WHERE user_id = '${userId}'`);
   }
 
   const CHUNK_SIZE = 1000;
   let offset = 0;
   let hasMore = true;
+  const fetchedRows: RemoteTransactionRow[] = [];
 
   while (hasMore) {
     const { data: rawData, error } = await supabase
@@ -128,53 +144,82 @@ export const syncTransactions = async (userId: string, isPartial = true) => {
 
     if (error) {
       logger.error('[Sync:Transactions] Error pulling transactions:', error);
-      break;
+      throw error;
     }
 
-    const data = rawData?.map(
-      (
-        item: Transaction & {
-          categories: { name: string; icon: string; app_icon: string } | null;
-          payees: { name: string; logo: string } | null;
-          transaction_groups: { name: string } | null;
-        },
-      ) => ({
-        ...item,
-        category_name: item.categories?.name,
-        category_icon: item.categories?.icon,
-        category_app_icon: item.categories?.app_icon,
-        payee_name: item.payees?.name,
-        payee_logo: item.payees?.logo,
-        group_name: item.transaction_groups?.name,
-      }),
-    );
+    const page: RemoteTransactionRow[] = (rawData || []).map((item: RemoteTransactionRow) => ({
+      ...item,
+      category_name: item.categories?.name,
+      category_icon: item.categories?.icon,
+      category_app_icon: item.categories?.app_icon,
+      payee_name: item.payees?.name,
+      payee_logo: item.payees?.logo,
+      group_name: item.transaction_groups?.name,
+    }));
 
-    if (!data || data.length === 0) {
+    if (page.length === 0) {
       hasMore = false;
       break;
     }
 
-    await db.withTransactionAsync(async () => {
-      for (const item of data) {
-        const sanitized = {
-          ...item,
-          description: (item.description || '').replace(/'/g, "''"),
-          category_name: (item.category_name || '').replace(/'/g, "''"),
-          payee_name: (item.payee_name || '').replace(/'/g, "''"),
-          group_name: (item.group_name || '').replace(/'/g, "''"),
-        };
-
-        await db.execAsync(
-          `INSERT OR REPLACE INTO transactions (id, amount, description, transaction_timestamp, date, category_id, category_name, category_icon, category_app_icon, payee_id, payee_name, payee_logo, type, user_id, product_link, tid, latitude, longitude, sync_status, group_id, group_name)
-           VALUES ('${sanitized.id}', ${sanitized.amount}, '${sanitized.description}', '${sanitized.transaction_timestamp}', '${getTransactionDate(sanitized.transaction_timestamp)}', '${sanitized.category_id}', '${sanitized.category_name}', '${sanitized.category_icon}', '${sanitized.category_app_icon}', '${sanitized.payee_id}', '${sanitized.payee_name}', '${sanitized.payee_logo}', '${sanitized.type}', '${userId}', '${sanitized.product_link || ''}', ${sanitized.tid}, ${sanitized.latitude || 'NULL'}, ${sanitized.longitude || 'NULL'}, 0, '${sanitized.group_id || ''}', '${sanitized.group_name}')`,
-        );
-      }
-    });
-
-    syncLog('Transactions', `Saved ${data.length} transactions to local DB.`);
-    logger.info(`[Sync:Transactions] Successfully pulled and saved ${data.length} items`);
-    offset += CHUNK_SIZE;
+    fetchedRows.push(...page);
+    if (page.length < CHUNK_SIZE) {
+      hasMore = false;
+    } else {
+      offset += CHUNK_SIZE;
+    }
   }
+
+  await db.withTransactionAsync(async () => {
+    const pendingRows = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM transactions WHERE user_id = ? AND sync_status = 1',
+      [userId],
+    );
+    const pendingIds = new Set(pendingRows.map((r) => r.id));
+
+    if (!isPartial) {
+      await db.runAsync('DELETE FROM transactions WHERE user_id = ? AND sync_status = 0', [userId]);
+    }
+
+    for (const item of fetchedRows) {
+      if (pendingIds.has(item.id)) continue;
+
+      await db.runAsync(
+        `INSERT OR REPLACE INTO transactions (
+          id, amount, description, transaction_timestamp, date,
+          category_id, category_name, category_icon, category_app_icon,
+          payee_id, payee_name, payee_logo,
+          type, user_id, product_link, tid, latitude, longitude,
+          sync_status, group_id, group_name
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+        [
+          item.id,
+          item.amount,
+          item.description ?? '',
+          item.transaction_timestamp,
+          getTransactionDate(item.transaction_timestamp),
+          item.category_id ?? null,
+          item.category_name ?? null,
+          item.category_icon ?? null,
+          item.category_app_icon ?? null,
+          item.payee_id ?? null,
+          item.payee_name ?? null,
+          item.payee_logo ?? null,
+          item.type ?? 'Expense',
+          userId,
+          item.product_link ?? null,
+          item.tid ?? 0,
+          item.latitude ?? null,
+          item.longitude ?? null,
+          item.group_id ?? null,
+          item.group_name ?? null,
+        ],
+      );
+    }
+  });
+
+  syncLog('Transactions', `Saved ${fetchedRows.length} transactions to local DB.`);
+  logger.info(`[Sync:Transactions] Successfully pulled and saved ${fetchedRows.length} items`);
 
   await AsyncStorage.setItem(
     `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`,

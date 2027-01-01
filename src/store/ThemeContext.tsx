@@ -90,13 +90,11 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, [themeMode, appearanceScheme, systemScheme]);
 
   const toggleTheme = useCallback(() => {
-    setThemeModeState((prev) => {
-      const currentlyDark = prev === 'dark' || (prev === 'system' && resolvedDark);
-      const next: ThemeMode = currentlyDark ? 'light' : 'dark';
-      AsyncStorage.setItem(THEME_STORAGE_KEY, next).catch(() => {});
-      return next;
-    });
-  }, [resolvedDark]);
+    const currentlyDark = themeMode === 'dark' || (themeMode === 'system' && resolvedDark);
+    const next: ThemeMode = currentlyDark ? 'light' : 'dark';
+    setThemeModeState(next);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, next).catch(() => {});
+  }, [themeMode, resolvedDark]);
 
   const value = useMemo(
     () => ({

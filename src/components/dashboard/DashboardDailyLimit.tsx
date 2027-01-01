@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { CircularProgress } from '../CircularProgress';
 
 import { formatCurrency } from '../../utils/formatters';
+import { usePrivacy } from '../../store/PrivacyContext';
 
 interface DashboardDailyLimitProps {
   dailyLimitCalc: {
@@ -23,6 +24,7 @@ interface DashboardDailyLimitProps {
 export const DashboardDailyLimit = React.memo(
   ({ dailyLimitCalc, colors, loading = false }: DashboardDailyLimitProps) => {
     const router = useRouter();
+    const { maskValue } = usePrivacy();
     const { remainingToday, spentToday, remainingPercentage } = dailyLimitCalc;
 
     const progressColor = remainingToday > 0 ? colors.success : colors.danger;
@@ -41,13 +43,13 @@ export const DashboardDailyLimit = React.memo(
             <View style={styles.metricGroup}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>REMAINING</Text>
               <Text style={[styles.valueLarge, { color: progressColor }]}>
-                {formatCurrency(remainingToday)}
+                {maskValue(formatCurrency(remainingToday))}
               </Text>
             </View>
             <View style={styles.metricGroup}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>SPENT TODAY</Text>
               <Text style={[styles.valueSmall, { color: colors.text }]}>
-                {formatCurrency(spentToday)}
+                {maskValue(formatCurrency(spentToday))}
               </Text>
             </View>
           </View>
@@ -92,10 +94,12 @@ const styles = StyleSheet.create({
   valueLarge: {
     fontSize: 24,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   valueSmall: {
     fontSize: 16,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   rightProgress: {
     marginLeft: 16,

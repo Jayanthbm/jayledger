@@ -62,6 +62,7 @@ export const initDB = async () => {
         logo TEXT,
         goal_amount REAL NOT NULL,
         current_amount REAL NOT NULL,
+        target_date TEXT,
         user_id TEXT NOT NULL,
         sync_status INTEGER DEFAULT 0,
         deleted INTEGER DEFAULT 0
@@ -140,7 +141,8 @@ export const initDB = async () => {
         description TEXT,
         user_id TEXT NOT NULL,
         priority INTEGER DEFAULT 0,
-        sync_status INTEGER DEFAULT 0
+        sync_status INTEGER DEFAULT 0,
+        deleted INTEGER DEFAULT 0
       );
     `);
 
@@ -176,8 +178,8 @@ export const initDB = async () => {
       'ALTER TABLE categories ADD COLUMN is_living_cost INTEGER DEFAULT 0;',
       'ALTER TABLE budgets ADD COLUMN deleted INTEGER DEFAULT 0;',
       'ALTER TABLE goals ADD COLUMN deleted INTEGER DEFAULT 0;',
-      'ALTER TABLE transactions ADD COLUMN latitude REAL;',
-      'ALTER TABLE transactions ADD COLUMN longitude REAL;',
+      'ALTER TABLE goals ADD COLUMN target_date TEXT;',
+      'ALTER TABLE transaction_groups ADD COLUMN deleted INTEGER DEFAULT 0;',
       'ALTER TABLE quick_transactions ADD COLUMN product_link TEXT;',
       'ALTER TABLE quick_transactions ADD COLUMN priority INTEGER DEFAULT 0;',
       'ALTER TABLE quick_transactions ADD COLUMN identifier TEXT;',
@@ -192,8 +194,11 @@ export const initDB = async () => {
     for (const m of migrations) {
       try {
         await db.execAsync(m);
-      } catch {
-        // Migration might already be applied, continuing.
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!msg.toLowerCase().includes('duplicate column name')) {
+          logger.warn(`[DB] Migration warning for "${m}":`, err);
+        }
       }
     }
 

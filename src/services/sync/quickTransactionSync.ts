@@ -95,10 +95,20 @@ export const syncQuickTransactions = async (userId: string) => {
   const db = getDb();
 
   await db.withTransactionAsync(async () => {
-    // Remove all non-deleted local rows; Supabase is the source of truth on pull
-    await db.runAsync(`DELETE FROM quick_transactions WHERE user_id = ? AND deleted = 0`, [userId]);
+    const pendingRows = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM quick_transactions WHERE user_id = ? AND sync_status = 1',
+      [userId],
+    );
+    const pendingIds = new Set(pendingRows.map((r) => r.id));
+
+    // Remove only synced non-deleted local rows so unsynced edits are preserved
+    await db.runAsync(
+      'DELETE FROM quick_transactions WHERE user_id = ? AND deleted = 0 AND sync_status = 0',
+      [userId],
+    );
 
     for (const item of data) {
+      if (pendingIds.has(item.id)) continue;
       await db.runAsync(
         `INSERT OR REPLACE INTO quick_transactions
            (id, name, type, amount, category_id, payee_id, description, user_id, product_link, priority, identifier, sync_status, deleted)

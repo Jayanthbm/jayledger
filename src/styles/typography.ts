@@ -47,4 +47,5 @@ export const typography = {
   } as TextStyle,
   pickerText: { fontSize: 16, fontWeight: '500' } as TextStyle,
   pickerTextSemi: { fontSize: 16, fontWeight: '600' } as TextStyle,
+  tabularNums: { fontVariant: ['tabular-nums'] } as TextStyle,
 };

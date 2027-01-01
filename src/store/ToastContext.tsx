@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { Toast, ToastType } from '../components/Toast';
 import { triggerSuccess, triggerWarning, triggerError, triggerSelection } from '../utils/haptics';
 
@@ -20,9 +20,21 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [type, setType] = useState<ToastType>('info');
   const [action, setAction] = useState<ToastAction | undefined>(undefined);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const showTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (showTimerRef.current) clearTimeout(showTimerRef.current);
+    };
+  }, []);
 
   const hideToast = useCallback(() => {
     setVisible(false);
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = undefined;
+    }
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = undefined;
@@ -30,7 +42,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const showToast = useCallback((msg: string, t: ToastType = 'info', act?: ToastAction) => {
-    // Trigger haptics based on type
     if (t === 'success') {
       triggerSuccess();
     } else if (t === 'error') {
@@ -41,19 +52,23 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       triggerSelection();
     }
 
-    // If already showing, hide first to re-trigger animation if possible,
-    // or just update message. Re-triggering is better for user feedback.
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = undefined;
+    }
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+
     setVisible(false);
 
-    setTimeout(() => {
+    showTimerRef.current = setTimeout(() => {
       setMessage(msg);
       setType(t);
       setAction(act);
       setVisible(true);
 
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
       // Give the user a little longer to hit an action such as Undo.
       timerRef.current = setTimeout(
         () => {

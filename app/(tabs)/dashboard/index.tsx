@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
+import { usePrivacy } from '@/store/PrivacyContext';
 import { format } from 'date-fns';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useNavigation } from 'expo-router';
@@ -21,6 +22,7 @@ import { DashboardPayDay } from '@/components/dashboard/DashboardPayDay';
 import { DashboardSummaryCard } from '@/components/dashboard/DashboardSummaryCard';
 import { DashboardTopCategories } from '@/components/dashboard/DashboardTopCategories';
 import { DashboardNetWorth } from '@/components/dashboard/DashboardNetWorth';
+import { DashboardMonthInReview } from '@/components/dashboard/DashboardMonthInReview';
 import { DashboardSyncModal } from '@/components/dashboard/DashboardSyncModal';
 import { common } from '@/styles/common';
 import { NativeLoadingIndicator } from '@/components/common';
@@ -29,6 +31,7 @@ import { CONTENT_MAX_WIDTH, useIsWide } from '@/utils/layout';
 export default function DashboardScreen() {
   const { colors, isDark } = useTheme();
   const { session } = useAuth();
+  const { isPrivacyMode, togglePrivacyMode } = usePrivacy();
   const navigation = useNavigation();
   const router = useRouter();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -92,6 +95,17 @@ export default function DashboardScreen() {
             unstable_headerRightItems: () => [
               {
                 type: 'button' as const,
+                label: isPrivacyMode ? 'Show Amounts' : 'Hide Amounts',
+                icon: {
+                  type: 'sfSymbol' as const,
+                  name: (isPrivacyMode ? 'eye.slash' : 'eye') as 'eye',
+                },
+                tintColor: colors.text,
+                accessibilityLabel: isPrivacyMode ? 'Show amounts' : 'Hide amounts',
+                onPress: togglePrivacyMode,
+              },
+              {
+                type: 'button' as const,
                 label: 'Sync',
                 icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
                 variant: 'prominent' as const,
@@ -104,24 +118,40 @@ export default function DashboardScreen() {
           }
         : {
             headerRight: () => (
-              <TouchableOpacity
-                onPress={handleManualSync}
-                disabled={isSyncing}
-                style={common.headerRightBtn}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                {isSyncing ? (
-                  <NativeLoadingIndicator size="small" color={colors.primary} />
-                ) : (
-                  <MaterialIcons name="refresh" size={24} color={colors.text} />
-                )}
-              </TouchableOpacity>
+              <View style={common.flexRowCenterGap4}>
+                <TouchableOpacity
+                  onPress={togglePrivacyMode}
+                  style={common.headerRightBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityLabel={isPrivacyMode ? 'Show amounts' : 'Hide amounts'}
+                >
+                  <MaterialIcons
+                    name={isPrivacyMode ? 'visibility-off' : 'visibility'}
+                    size={22}
+                    color={colors.text}
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleManualSync}
+                  disabled={isSyncing}
+                  style={common.headerRightBtn}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  {isSyncing ? (
+                    <NativeLoadingIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <MaterialIcons name="refresh" size={24} color={colors.text} />
+                  )}
+                </TouchableOpacity>
+              </View>
             ),
           }),
     });
   }, [
     navigation,
     isSyncing,
+    isPrivacyMode,
+    togglePrivacyMode,
     colors.text,
     colors.textSecondary,
     colors.primary,
@@ -215,6 +245,15 @@ export default function DashboardScreen() {
               colors={colors}
             />
             <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
+            <DashboardMonthInReview
+              monthLabel={format(new Date(), 'MMMM yyyy')}
+              income={metrics.month.income}
+              expense={metrics.month.expense}
+              prevExpense={metrics.prevMonthComp.expense}
+              topCategories={metrics.topCategories}
+              colors={colors}
+              loading={loading}
+            />
           </View>
         </View>
       ) : (
@@ -223,6 +262,15 @@ export default function DashboardScreen() {
           {remainingCard}
           {payDayCard}
           {topCategoriesCard}
+          <DashboardMonthInReview
+            monthLabel={format(new Date(), 'MMMM yyyy')}
+            income={metrics.month.income}
+            expense={metrics.month.expense}
+            prevExpense={metrics.prevMonthComp.expense}
+            topCategories={metrics.topCategories}
+            colors={colors}
+            loading={loading}
+          />
           <DashboardSummaryCard
             title="THIS MONTH"
             subtitle={format(new Date(), 'MMMM')}

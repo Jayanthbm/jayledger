@@ -34,7 +34,7 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
         return;
       }
 
-      await runFullSync(userId, (msg) => {
+      const result = await runFullSync(userId, (msg) => {
         if (msg === 'Offline') {
           setSyncError('Internet connection lost.');
         } else if (msg === 'Error') {
@@ -44,14 +44,15 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
         }
       });
 
-      // Close modal on success if no error was set during sync
-      setSyncError((currentError) => {
-        if (!currentError) {
-          setShowSyncModal(false);
-          onRefresh();
-        }
-        return currentError;
-      });
+      if (result === 'synced') {
+        setSyncError(null);
+        setShowSyncModal(false);
+        onRefresh();
+      } else if (result === 'offline') {
+        setSyncError('Internet connection lost.');
+      } else if (result === 'error') {
+        setSyncError('An error occurred during sync. Please try again.');
+      }
     } catch (error) {
       logger.error('Dashboard Initial Sync Error:', error);
       setSyncError('Sync failed. Please check your connection.');
@@ -105,7 +106,9 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
     setIsSyncing(true);
     try {
       await syncTransactions(userId, true);
-      const lastTxSync = await AsyncStorage.getItem(`@last_sync_transactions_${userId}`);
+      const lastTxSync = await AsyncStorage.getItem(
+        `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`,
+      );
       if (lastTxSync) {
         setLastSyncTime(getRelativeTime(lastTxSync));
       }

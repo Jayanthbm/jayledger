@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   catRow: { marginBottom: 16 },
   catInfo: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   catName: { fontSize: 14, fontWeight: '600' },
-  catAmt: { fontSize: 14, fontWeight: '700' },
-  catPercent: { fontSize: 11, fontWeight: '700' },
+  catAmt: { fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  catPercent: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   catEmpty: { textAlign: 'center', padding: 10 },
 });

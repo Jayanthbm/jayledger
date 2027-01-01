@@ -21,10 +21,8 @@ import {
   getQuickTransactions,
   insertOrUpdateTransaction,
 } from '@/db/queries';
-import { FlashList as ShopifyFlashList, FlashListRef } from '@shopify/flash-list';
+import { FlashList, FlashListRef } from '@shopify/flash-list';
 import { FlashListItem } from '@/utils/dataMappers';
-
-const FlashList: React.ElementType = ShopifyFlashList;
 
 const todayYmd = () => {
   const d = new Date();
@@ -611,7 +609,6 @@ export default function TransactionsScreen() {
           }
           stickyHeaderIndices={stickyHeaderIndices}
           getItemType={(item: FlashListItem) => item.itemType}
-          estimatedItemSize={70}
           ListEmptyComponent={
             loading ? null : hasAnyFilter || search.length > 0 ? (
               <EmptyState

@@ -5,6 +5,7 @@ import { common } from '../../styles/common';
 import { DashboardCard } from './DashboardCard';
 
 import { formatCurrency } from '../../utils/formatters';
+import { usePrivacy } from '../../store/PrivacyContext';
 
 interface DashboardNetWorthProps {
   netWorth: number;
@@ -14,6 +15,7 @@ interface DashboardNetWorthProps {
 
 export const DashboardNetWorth = React.memo(
   ({ netWorth, colors, loading = false }: DashboardNetWorthProps) => {
+    const { maskValue } = usePrivacy();
     return (
       <DashboardCard
         colors={colors}
@@ -23,7 +25,7 @@ export const DashboardNetWorth = React.memo(
         style={common.mb40}
       >
         <Text style={[styles.rowValue, { color: netWorth >= 0 ? colors.success : colors.danger }]}>
-          {formatCurrency(netWorth)}
+          {maskValue(formatCurrency(netWorth))}
         </Text>
         <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>ALL TIME BALANCE</Text>
       </DashboardCard>
@@ -33,7 +35,12 @@ export const DashboardNetWorth = React.memo(
 DashboardNetWorth.displayName = 'DashboardNetWorth';
 
 const styles = StyleSheet.create({
-  rowValue: { fontSize: 32, fontWeight: '800', textAlign: 'center' },
+  rowValue: {
+    fontSize: 32,
+    fontWeight: '800',
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   rowLabel: {
     fontSize: 10,
     fontWeight: '800',

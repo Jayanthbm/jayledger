@@ -29,7 +29,7 @@ export const getUnsyncedTransactions = async (userId: string) => {
 
 export const updateTransactionSyncStatus = async (id: string, status: number) => {
   const db = getDb();
-  await db.execAsync(`UPDATE transactions SET sync_status = ${status} WHERE id = '${id}'`);
+  await db.runAsync('UPDATE transactions SET sync_status = ? WHERE id = ?', [status, id]);
 };
 
 export const insertOrUpdateTransaction = async (tx: Transaction, syncStatus: number = 0) => {
@@ -61,8 +61,8 @@ export const insertOrUpdateTransaction = async (tx: Transaction, syncStatus: num
         tx.user_id,
         tx.product_link || null,
         tx.tid || 0,
-        tx.latitude || null,
-        tx.longitude || null,
+        tx.latitude ?? null,
+        tx.longitude ?? null,
         syncStatus,
         tx.created_at || new Date().toISOString(),
         tx.updated_at || new Date().toISOString(),
@@ -89,7 +89,7 @@ export const deleteTransactionAsync = async (id: string, userId: string) => {
 export const getNetWorth = async (userId: string) => {
   const db = getDb();
   const row = await db.getFirstAsync<{ amount: number }>(
-    `SELECT SUM(CASE WHEN type = 'Income' THEN amount ELSE -amount END) as amount FROM transactions WHERE user_id = ? AND deleted = 0`,
+    `SELECT SUM(CASE WHEN type = 'Income' THEN amount WHEN type = 'Expense' THEN -amount ELSE 0 END) as amount FROM transactions WHERE user_id = ? AND deleted = 0`,
     [userId],
   );
   return row?.amount || 0;
@@ -112,13 +112,14 @@ export const getTransactionsByDate = async (userId: string, date: string) => {
   );
 };
 
-export const getMinTransactionYear = async (userId: string) => {
+export const getMinTransactionYear = async (userId: string): Promise<number> => {
   const db = getDb();
-  const result = await db.getFirstAsync<{ min_year: number | null }>(
+  const result = await db.getFirstAsync<{ min_year: string | null }>(
     `SELECT MIN(strftime('%Y', date)) as min_year FROM transactions WHERE user_id = ? AND deleted = 0`,
     [userId],
   );
-  return result?.min_year || new Date().getFullYear();
+  const parsed = result?.min_year ? parseInt(result.min_year, 10) : NaN;
+  return Number.isFinite(parsed) ? parsed : new Date().getFullYear();
 };
 
 export const getMinTransactionDate = async (userId: string) => {

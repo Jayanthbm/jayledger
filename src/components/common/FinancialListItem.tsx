@@ -215,6 +215,7 @@ const styles = StyleSheet.create({
   amount: {
     fontSize: 17,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   amountCompact: {
     fontSize: 15,

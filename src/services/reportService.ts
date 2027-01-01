@@ -13,7 +13,6 @@ import {
   getAggregatedDataForPeriod,
   getIncomeExpenseSummary,
   getReportSummaryByGroup,
-  getReportYearlySummaryByGroup,
   getReportGroupsOverview,
 } from '../db/queries';
 import { Transaction, ReportItem } from '../models/types';
@@ -48,15 +47,13 @@ export const fetchReportData = async (
     'yearlySummary',
     'transactionsByYear',
     'yearlyPayees',
-    'yearlyGroup',
   ];
   if (comparisonTypes.includes(reportType)) {
     const selectedDate = new Date(parseInt(year), parseInt(monthStr) - 1, 1);
     const isYearly =
       reportType === 'yearlySummary' ||
       reportType === 'transactionsByYear' ||
-      reportType === 'yearlyPayees' ||
-      reportType === 'yearlyGroup';
+      reportType === 'yearlyPayees';
     const now = new Date();
 
     let prevStart = '';
@@ -164,8 +161,6 @@ const fetchBaseReportData = async (
       return await getReportYearlySummaryByPayee(userId, type, year);
     case 'summaryByGroup':
       return await getReportSummaryByGroup(userId, type, monthStr, year);
-    case 'yearlyGroup':
-      return await getReportYearlySummaryByGroup(userId, type, year);
     case 'groups':
       return await getReportGroupsOverview(userId, type);
     default:
@@ -212,7 +207,7 @@ export const handleReportDrillDown = async (
       (t: Transaction) =>
         t.payee_name === (item.payee_name || item.name) && t.type === (item.type || type),
     );
-  } else if (['summaryByGroup', 'yearlyGroup'].includes(reportType)) {
+  } else if (reportType === 'summaryByGroup') {
     const all = await getTransactionsByDateRange(userId, fetchStartDate, fetchEndDate);
     return all.filter(
       (t: Transaction) =>

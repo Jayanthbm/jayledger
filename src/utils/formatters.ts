@@ -1,20 +1,23 @@
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { APP_CONFIG } from '../constants';
 
 /**
- * Formats a number as a currency string.
+ * Formats a number as a currency string, preserving the negative sign.
  * Uses APP_CONFIG for locale and currency symbol.
  *
  * @param amount - The number to format
- * @returns A formatted currency string (e.g., ₹1,234.56)
+ * @returns A formatted currency string (e.g., ₹1,234.56 or -₹1,234.56)
  */
 export const formatCurrency = (amount: number): string => {
-  const isInteger = amount % 1 === 0;
-  const formattedAmount = Math.abs(amount).toLocaleString(APP_CONFIG.DEFAULT_LOCALE, {
+  const normalized = Object.is(amount, -0) || Math.abs(amount) < 0.005 ? 0 : amount;
+  const isNegative = normalized < 0;
+  const absAmount = Math.abs(normalized);
+  const isInteger = absAmount % 1 === 0;
+  const formattedAmount = absAmount.toLocaleString(APP_CONFIG.DEFAULT_LOCALE, {
     minimumFractionDigits: isInteger ? 0 : 2,
     maximumFractionDigits: 2,
   });
-  return `${APP_CONFIG.CURRENCY_SYMBOL}${formattedAmount}`;
+  return `${isNegative ? '-' : ''}${APP_CONFIG.CURRENCY_SYMBOL}${formattedAmount}`;
 };
 
 /**
@@ -32,7 +35,7 @@ export const formatDate = (date: string | Date, formatStr: string = 'MMM d, yyyy
 export const formatTransactionDate = (dateStr: string): string => {
   const date = parseISO(dateStr);
   const today = format(new Date(), 'yyyy-MM-dd');
-  const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
+  const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
   if (dateStr === today) return 'Today';
   if (dateStr === yesterday) return 'Yesterday';

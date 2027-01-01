@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDb } from '../db/database';
+import { createPreSyncBackup } from '../db/backup';
 import { isOnline, syncLog } from './sync/baseSync';
 import { pushLocalTransactions, syncTransactions } from './sync/transactionSync';
 import { pushLocalCategories, syncCategories } from './sync/categorySync';
@@ -21,13 +22,14 @@ export const pushLocalChanges = async (userId: string) => {
 
   syncLog('Coordinator', 'Checking for unsynced local data...');
 
-  await pushLocalTransactions(userId);
-  await pushLocalGoals(userId);
-  await pushLocalBudgets(userId);
+  // Push parent lookup tables before transactions to avoid FK violations
   await pushLocalCategories(userId);
   await pushLocalPayees(userId);
-  await pushLocalQuickTransactions(userId);
   await pushLocalGroups(userId);
+  await pushLocalQuickTransactions(userId);
+  await pushLocalBudgets(userId);
+  await pushLocalGoals(userId);
+  await pushLocalTransactions(userId);
 
   syncLog('Coordinator', 'Local data push complete.');
 };
@@ -41,7 +43,8 @@ export const needsTransactionSync = async (userId: string) => {
   try {
     const db = getDb();
     const localMax = await db.getFirstAsync<{ max_tid: number }>(
-      `SELECT MAX(tid) as max_tid FROM transactions WHERE user_id = '${userId}'`,
+      'SELECT MAX(tid) as max_tid FROM transactions WHERE user_id = ?',
+      [userId],
     );
     const maxLocalTid = localMax?.max_tid || 0;
 
@@ -85,28 +88,23 @@ let isSyncingData = false;
 /**
  * Runs a full synchronization cycle across all entities.
  */
-export const runFullSync = async (userId: string, onProgress?: (msg: string) => void) => {
-  if (isSyncingData) return;
+export const runFullSync = async (
+  userId: string,
+  onProgress?: (msg: string) => void,
+): Promise<'synced' | 'offline' | 'already_running' | 'error'> => {
+  if (isSyncingData) return 'already_running';
   isSyncingData = true;
   try {
     if (!(await isOnline())) {
       if (onProgress) onProgress('Offline');
-      return;
+      return 'offline';
     }
     syncLog('Coordinator', '*** runFullSync Initiation ***');
     logger.info(`[SyncMaster] Starting full sync for user: ${userId}`);
+    await createPreSyncBackup();
 
     if (onProgress) onProgress('Pushing local changes...');
     await pushLocalChanges(userId);
-
-    if (onProgress) onProgress('Syncing Transactions');
-    await forceTransactionsSync(userId);
-
-    if (onProgress) onProgress('Syncing Goals');
-    await syncGoals(userId);
-
-    if (onProgress) onProgress('Syncing Budgets');
-    await syncBudgets(userId);
 
     if (onProgress) onProgress('Syncing Categories');
     await syncCategories(userId);
@@ -114,19 +112,30 @@ export const runFullSync = async (userId: string, onProgress?: (msg: string) => 
     if (onProgress) onProgress('Syncing Payees');
     await syncPayees(userId);
 
+    if (onProgress) onProgress('Syncing Groups');
+    await syncGroups(userId);
+
     if (onProgress) onProgress('Syncing Quick Transactions');
     await syncQuickTransactions(userId);
 
-    if (onProgress) onProgress('Syncing Groups');
-    await syncGroups(userId);
+    if (onProgress) onProgress('Syncing Budgets');
+    await syncBudgets(userId);
+
+    if (onProgress) onProgress('Syncing Goals');
+    await syncGoals(userId);
+
+    if (onProgress) onProgress('Syncing Transactions');
+    await forceTransactionsSync(userId);
 
     if (onProgress) onProgress('Finalizing');
     await AsyncStorage.setItem(`@last_sync_master_${userId}`, new Date().toISOString());
     syncLog('Coordinator', '*** Full Sync complete ***');
     logger.info(`[SyncMaster] Full sync completed for user: ${userId}`);
+    return 'synced';
   } catch (error) {
     logger.error('[Sync:Coordinator] Full Sync error:', error);
     if (onProgress) onProgress('Error');
+    return 'error';
   } finally {
     isSyncingData = false;
   }
