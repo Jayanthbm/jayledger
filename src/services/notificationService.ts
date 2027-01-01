@@ -5,7 +5,6 @@ import { logger } from '../utils/logger';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
@@ -86,7 +85,24 @@ export const scheduleReminder = async (timeOfDay: string, customBody?: string) =
 };
 
 /**
- * Fires an immediate local notification when a budget crosses 80% or 100% spent.
+ * Requests OS notification permission without touching Daily Reminders.
+ * Returns true if permission is granted.
+ */
+export const requestNotificationPermission = async (): Promise<boolean> => {
+  if (Platform.OS === 'web') return false;
+  try {
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    if (existing === 'granted') return true;
+    const { status } = await Notifications.requestPermissionsAsync();
+    return status === 'granted';
+  } catch (error) {
+    logger.warn('[Notifications] Permission request failed:', error);
+    return false;
+  }
+};
+
+/**
+ * Fires an immediate local notification when a budget crosses the configured threshold or 100% spent.
  * Silently no-ops if permissions aren't granted or running on web.
  */
 export const notifyBudgetThreshold = async (
@@ -94,10 +110,11 @@ export const notifyBudgetThreshold = async (
   percentUsed: number,
   spent: number,
   limit: number,
+  minThreshold = 80,
 ): Promise<void> => {
   if (Platform.OS === 'web') return;
   const rounded = Math.round(percentUsed);
-  if (rounded < 80) return;
+  if (rounded < minThreshold) return;
 
   try {
     const { status } = await Notifications.getPermissionsAsync();

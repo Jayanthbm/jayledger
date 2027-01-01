@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
+import { useToast } from '@/store/ToastContext';
+import {
+  BudgetAlertThreshold,
+  getBudgetAlertThreshold,
+  setBudgetAlertThreshold,
+} from '@/services/budgetService';
+import { requestNotificationPermission } from '@/services/notificationService';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useNavigation } from 'expo-router';
 import { getRelativeTime } from '@/utils/dateUtils';
@@ -20,6 +27,7 @@ import { loadHapticsSetting, setHapticsEnabled, triggerSelection } from '@/utils
 export default function SettingsScreen() {
   const { colors, themeMode, setThemeMode } = useTheme();
   const { session, signOut } = useAuth();
+  const { showToast } = useToast();
   const user = session?.user;
   const navigation = useNavigation();
   const router = useRouter();
@@ -42,6 +50,8 @@ export default function SettingsScreen() {
 
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const [reminderModalVisible, setReminderModalVisible] = useState(false);
+  const [budgetAlertModalVisible, setBudgetAlertModalVisible] = useState(false);
+  const [budgetAlertThreshold, setBudgetAlertThresholdState] = useState<BudgetAlertThreshold>(0);
   const [resetModalVisible, setResetModalVisible] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [syncHealthVisible, setSyncHealthVisible] = useState(false);
@@ -53,7 +63,33 @@ export default function SettingsScreen() {
       setHapticsEnabledState(enabled);
     };
     initHaptics();
+    getBudgetAlertThreshold().then(setBudgetAlertThresholdState);
   }, []);
+
+  const handleBudgetAlertChange = async (threshold: BudgetAlertThreshold) => {
+    triggerSelection();
+    if (threshold > 0) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        await setBudgetAlertThreshold(0);
+        setBudgetAlertThresholdState(0);
+        setBudgetAlertModalVisible(false);
+        showToast('Allow notifications in system settings to enable Budget Alerts.', 'error');
+        return;
+      }
+    }
+    await setBudgetAlertThreshold(threshold);
+    setBudgetAlertThresholdState(threshold);
+    setBudgetAlertModalVisible(false);
+    showToast(
+      threshold === 0
+        ? 'Budget Alerts turned off'
+        : threshold === 100
+          ? 'Budget Alerts set at 100% exceeded'
+          : `Budget Alerts set at ${threshold}% (and 100% exceeded)`,
+      'success',
+    );
+  };
 
   const handleHapticsToggle = async (val: boolean) => {
     setHapticsEnabledState(val);
@@ -135,6 +171,19 @@ export default function SettingsScreen() {
                         : `Custom (${formatTime(notificationPref)})`
               }
               onPress={() => setReminderModalVisible(true)}
+            />
+            <View style={styles.divider} />
+            <SettingRow
+              icon="warning-amber"
+              title="Budget Alerts"
+              value={
+                budgetAlertThreshold === 0
+                  ? 'Off'
+                  : budgetAlertThreshold === 100
+                    ? 'At 100% (exceeded)'
+                    : `At ${budgetAlertThreshold}% & 100%`
+              }
+              onPress={() => setBudgetAlertModalVisible(true)}
             />
             <View style={styles.divider} />
             <View style={styles.settingRow}>
@@ -355,6 +404,90 @@ export default function SettingsScreen() {
               </View>
             </TouchableOpacity>
           ))}
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={budgetAlertModalVisible}
+        onClose={() => setBudgetAlertModalVisible(false)}
+        title="Budget Alerts"
+      >
+        <View style={styles.reminderSheetContent}>
+          {(
+            [
+              {
+                value: 0,
+                label: 'Off',
+                desc: 'Do not send budget threshold alerts',
+                icon: 'notifications-off',
+              },
+              {
+                value: 70,
+                label: '70%',
+                desc: 'Alert at 70% spent and again at 100%',
+                icon: 'warning-amber',
+              },
+              {
+                value: 80,
+                label: '80%',
+                desc: 'Alert at 80% spent and again at 100%',
+                icon: 'warning-amber',
+              },
+              {
+                value: 90,
+                label: '90%',
+                desc: 'Alert at 90% spent and again at 100%',
+                icon: 'warning-amber',
+              },
+              {
+                value: 100,
+                label: '100% only',
+                desc: 'Alert only when a budget is exceeded',
+                icon: 'error-outline',
+              },
+            ] as const
+          ).map((item) => {
+            const selected = budgetAlertThreshold === item.value;
+            return (
+              <TouchableOpacity
+                key={item.value}
+                style={[styles.radioRow, { borderBottomColor: colors.border }]}
+                onPress={() => handleBudgetAlertChange(item.value)}
+              >
+                <View style={styles.radioContent}>
+                  <Icon
+                    name={item.icon as keyof typeof Icon.glyphMap}
+                    size={20}
+                    color={selected ? colors.primary : colors.textSecondary}
+                    style={styles.radioIcon}
+                  />
+                  <View>
+                    <Text
+                      style={[
+                        styles.label,
+                        { color: selected ? colors.text : colors.textSecondary },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    <Text style={[styles.reminderTime, { color: colors.textSecondary }]}>
+                      {item.desc}
+                    </Text>
+                  </View>
+                </View>
+                <View
+                  style={[
+                    styles.radioOuter,
+                    { borderColor: selected ? colors.primary : colors.textSecondary + '40' },
+                  ]}
+                >
+                  {selected && (
+                    <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </BottomSheet>
 

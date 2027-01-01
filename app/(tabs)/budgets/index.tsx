@@ -39,6 +39,7 @@ import {
   fetchBudgetsWithSpending,
   fetchBudgetDrillDown,
   handleBudgetSync,
+  checkBudgetThresholds,
   EnrichedBudget,
 } from '@/services/budgetService';
 
@@ -392,6 +393,9 @@ export default function BudgetsScreen() {
           else await addBudget(finalData);
           setShowAddEdit(false);
           loadData();
+          checkBudgetThresholds(session.user.id).catch((err) =>
+            logger.warn('[BudgetService] Threshold check failed', err),
+          );
           handleBudgetSync(session.user.id).catch((err) =>
             logger.error('Auto-sync after budget save failed', err),
           );

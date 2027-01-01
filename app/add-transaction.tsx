@@ -33,6 +33,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Category, Payee, Transaction, TransactionGroup, QuickTransaction } from '@/models/types';
 import { generateUUID } from '@/utils/commonUtils';
 import { syncTransactions } from '@/services/syncService';
+import { checkBudgetThresholds } from '@/services/budgetService';
 import { common } from '@/styles/common';
 import { validateTransaction } from '@/utils/validators';
 import { useTransactionDateTime } from '@/hooks/useTransactionDateTime';
@@ -338,6 +339,11 @@ export default function AddTransactionScreen() {
       };
 
       await insertOrUpdateTransaction(newTx, 1);
+      if (type === 'Expense') {
+        checkBudgetThresholds(session.user.id, date).catch((err) =>
+          logger.warn('[BudgetService] Threshold check failed', err),
+        );
+      }
       syncTransactions(session.user.id, true).catch((err) =>
         logger.error('Background sync failed', err),
       );
