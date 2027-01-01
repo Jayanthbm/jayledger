@@ -17,6 +17,8 @@ import { common } from '../../styles/common';
 import { validateGoal } from '../../utils/validators';
 import { useToast } from '../../store/ToastContext';
 import { NativeLoadingIndicator } from '@/components/common';
+import { NativeDatePicker } from '@/components/common/NativeDatePicker';
+import { format, parseISO } from 'date-fns';
 
 interface GoalAddEditModalProps {
   visible: boolean;
@@ -39,6 +41,7 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
   const [logo, setLogo] = useState('');
   const [goalAmount, setGoalAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('');
+  const [targetDate, setTargetDate] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -49,11 +52,13 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
           setLogo(editingGoal.logo || '');
           setGoalAmount(editingGoal.goal_amount.toString());
           setCurrentAmount(editingGoal.current_amount.toString());
+          setTargetDate(editingGoal.target_date ? editingGoal.target_date.slice(0, 10) : null);
         } else {
           setName('');
           setLogo('');
           setGoalAmount('');
           setCurrentAmount('');
+          setTargetDate(null);
         }
       }, 0);
       return () => clearTimeout(timer);
@@ -81,6 +86,7 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
       logo: logo.trim(),
       goal_amount: parseFloat(goalAmount) || 0,
       current_amount: parseFloat(currentAmount) || 0,
+      target_date: targetDate,
     });
     setIsSaving(false);
   };
@@ -198,6 +204,34 @@ export const GoalAddEditModal: React.FC<GoalAddEditModalProps> = ({
           ) : null}
         </View>
 
+        <View style={styles.formRow}>
+          <View style={common.flex1}>
+            <Text style={[common.inputLabelCompact, { color: colors.textSecondary }]}>
+              Target Date (Optional)
+            </Text>
+            <View style={styles.dateRow}>
+              <View style={common.flex1}>
+                <NativeDatePicker
+                  date={targetDate ? parseISO(targetDate) : new Date()}
+                  displayedComponents="date"
+                  title="Target Date"
+                  onDateChange={(selectedDate) => {
+                    setTargetDate(format(selectedDate, 'yyyy-MM-dd'));
+                  }}
+                />
+              </View>
+              {targetDate ? (
+                <TouchableOpacity
+                  onPress={() => setTargetDate(null)}
+                  style={[styles.clearDateBtn, { borderColor: colors.border }]}
+                >
+                  <MaterialIcons name="close" size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
         <TouchableOpacity
           style={[
             common.saveButton54R12Mt16,
@@ -225,4 +259,13 @@ const styles = StyleSheet.create({
   formRow: { flexDirection: 'row', marginBottom: 16 },
   deleteButton: { padding: 8 },
   helperText: { fontSize: 12, marginTop: 6 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clearDateBtn: {
+    width: 44,
+    height: 50,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });

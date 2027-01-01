@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import {
   format,
@@ -48,7 +48,7 @@ export const TransactionDateFilterModal = ({
     }
   }
 
-  const handleStartChange = (event: DateTimePickerEvent, date?: Date) => {
+  const handleStartChange = (_event: unknown, date?: Date) => {
     setShowStartPicker(false);
     if (date) {
       setTempStart(date);
@@ -59,7 +59,7 @@ export const TransactionDateFilterModal = ({
     }
   };
 
-  const handleEndChange = (event: DateTimePickerEvent, date?: Date) => {
+  const handleEndChange = (_event: unknown, date?: Date) => {
     setShowEndPicker(false);
     if (date) {
       setTempEnd(date);
@@ -125,12 +125,10 @@ export const TransactionDateFilterModal = ({
                 value={tempStart || new Date()}
                 mode="date"
                 display="compact"
-                onChange={(_event, date) => {
-                  if (date) {
-                    setTempStart(date);
-                    if (tempEnd && date > tempEnd) {
-                      setTempEnd(date);
-                    }
+                onValueChange={(_event, date) => {
+                  setTempStart(date);
+                  if (tempEnd && date > tempEnd) {
+                    setTempEnd(date);
                   }
                 }}
               />
@@ -168,12 +166,10 @@ export const TransactionDateFilterModal = ({
                 value={tempEnd || new Date()}
                 mode="date"
                 display="compact"
-                onChange={(_event, date) => {
-                  if (date) {
-                    setTempEnd(date);
-                    if (tempStart && date < tempStart) {
-                      setTempStart(date);
-                    }
+                onValueChange={(_event, date) => {
+                  setTempEnd(date);
+                  if (tempStart && date < tempStart) {
+                    setTempStart(date);
                   }
                 }}
               />
@@ -256,7 +252,8 @@ export const TransactionDateFilterModal = ({
             value={tempStart || new Date()}
             mode="date"
             display="default"
-            onChange={handleStartChange}
+            onValueChange={(event, date) => handleStartChange(event, date)}
+            onDismiss={() => setShowStartPicker(false)}
           />
         )}
         {!isIOS && showEndPicker && (
@@ -264,7 +261,8 @@ export const TransactionDateFilterModal = ({
             value={tempEnd || new Date()}
             mode="date"
             display="default"
-            onChange={handleEndChange}
+            onValueChange={(event, date) => handleEndChange(event, date)}
+            onDismiss={() => setShowEndPicker(false)}
           />
         )}
 

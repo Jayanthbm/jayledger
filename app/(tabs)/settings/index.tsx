@@ -21,7 +21,7 @@ import { SyncHealthModal } from '@/components/settings/SyncHealthModal';
 
 import { useBiometrics } from '@/hooks/useBiometrics';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { loadHapticsSetting, setHapticsEnabled, triggerSelection } from '@/utils/haptics';
 
 export default function SettingsScreen() {
@@ -119,7 +119,7 @@ export default function SettingsScreen() {
     return `${hour12}:${m.toString().padStart(2, '0')} ${ampm}`;
   };
 
-  const onTimeSelect = (event: DateTimePickerEvent, selectedDate?: Date) => {
+  const onTimeSelect = (_event: unknown, selectedDate?: Date) => {
     setShowTimePicker(false);
     if (selectedDate) {
       triggerSelection();
@@ -497,7 +497,8 @@ export default function SettingsScreen() {
           mode="time"
           is24Hour={false}
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={onTimeSelect}
+          onValueChange={(event, date) => onTimeSelect(event, date)}
+          onDismiss={() => setShowTimePicker(false)}
         />
       )}
 

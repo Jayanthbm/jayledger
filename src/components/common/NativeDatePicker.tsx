@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import { format } from 'date-fns';
 import { common } from '../../styles/common';
@@ -47,23 +47,23 @@ export const NativeDatePicker: React.FC<NativeDatePickerProps> = ({
     }
   }
 
+  const showTimeButton = Array.isArray(displayedComponents)
+    ? displayedComponents.includes('hourAndMinute')
+    : displayedComponents === 'hourAndMinute';
+
   // Cross-platform standard fallback chips
-  const handleAndroidDateChange = (_event: DateTimePickerEvent, selectedDate?: Date) => {
+  const handleAndroidDateValueChange = (_event: unknown, selectedDate: Date) => {
     setShowAndroidDate(false);
-    if (selectedDate) {
-      const newD = new Date(date);
-      newD.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
-      onDateChange(newD);
-    }
+    const newD = new Date(date);
+    newD.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+    onDateChange(newD);
   };
 
-  const handleAndroidTimeChange = (_event: DateTimePickerEvent, selectedTime?: Date) => {
+  const handleAndroidTimeValueChange = (_event: unknown, selectedTime: Date) => {
     setShowAndroidTime(false);
-    if (selectedTime) {
-      const newD = new Date(date);
-      newD.setHours(selectedTime.getHours(), selectedTime.getMinutes());
-      onDateChange(newD);
-    }
+    const newD = new Date(date);
+    newD.setHours(selectedTime.getHours(), selectedTime.getMinutes());
+    onDateChange(newD);
   };
 
   return (
@@ -88,32 +88,35 @@ export const NativeDatePicker: React.FC<NativeDatePickerProps> = ({
         </View>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={[
-          styles.selectorBtn,
-          { backgroundColor: colors.background, borderColor: colors.border },
-        ]}
-        onPress={() => setShowAndroidTime(true)}
-      >
-        <View style={[styles.selectorIconBg, { backgroundColor: colors.card }]}>
-          <Icon name="schedule" size={18} color={colors.textSecondary} />
-        </View>
-        <View style={common.flex1}>
-          <Text style={[styles.selectorLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-            Time
-          </Text>
-          <Text style={[styles.selectorValue, { color: colors.text }]} numberOfLines={1}>
-            {format(date, 'h:mm a')}
-          </Text>
-        </View>
-      </TouchableOpacity>
+      {showTimeButton && (
+        <TouchableOpacity
+          style={[
+            styles.selectorBtn,
+            { backgroundColor: colors.background, borderColor: colors.border },
+          ]}
+          onPress={() => setShowAndroidTime(true)}
+        >
+          <View style={[styles.selectorIconBg, { backgroundColor: colors.card }]}>
+            <Icon name="schedule" size={18} color={colors.textSecondary} />
+          </View>
+          <View style={common.flex1}>
+            <Text style={[styles.selectorLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+              Time
+            </Text>
+            <Text style={[styles.selectorValue, { color: colors.text }]} numberOfLines={1}>
+              {format(date, 'h:mm a')}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      )}
 
       {showAndroidDate && (
         <DateTimePicker
           value={date}
           mode="date"
           display="default"
-          onChange={handleAndroidDateChange}
+          onValueChange={handleAndroidDateValueChange}
+          onDismiss={() => setShowAndroidDate(false)}
         />
       )}
 
@@ -122,7 +125,8 @@ export const NativeDatePicker: React.FC<NativeDatePickerProps> = ({
           value={date}
           mode="time"
           display="default"
-          onChange={handleAndroidTimeChange}
+          onValueChange={handleAndroidTimeValueChange}
+          onDismiss={() => setShowAndroidTime(false)}
         />
       )}
     </View>

@@ -290,6 +290,7 @@ export default function GoalsScreen() {
             logo: goalData.logo!,
             goal_amount: goalData.goal_amount!,
             current_amount: editingGoal ? editingGoal.current_amount : goalData.current_amount!,
+            target_date: goalData.target_date ?? null,
             user_id: user.id,
           };
           await insertGoal(newGoal);
