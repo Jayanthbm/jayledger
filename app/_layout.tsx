@@ -353,6 +353,12 @@ function RootLayoutNav() {
             headerShown: true,
           }}
         />
+        <Stack.Screen
+          name="reports/net-worth-trend"
+          options={{
+            headerShown: true,
+          }}
+        />
       </Stack>
       <NativeKeyboardToolbar />
     </>

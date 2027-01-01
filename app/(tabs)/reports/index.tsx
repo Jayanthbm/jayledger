@@ -100,6 +100,13 @@ const reportsList = [
     view: 'categories',
     color: '#f43f5e',
   },
+  {
+    title: 'Net Worth Over Time',
+    description: 'Historical month-end balance',
+    icon: 'trending-up',
+    view: 'netWorthTrend',
+    color: '#14b8a6',
+  },
 ];
 
 export default function ReportsScreen() {
@@ -235,6 +242,9 @@ export default function ReportsScreen() {
                       break;
                     case 'categories':
                       screen = 'reports/category-overview';
+                      break;
+                    case 'netWorthTrend':
+                      screen = 'reports/net-worth-trend';
                       break;
                     default:
                       screen = 'reports/category-overview';
