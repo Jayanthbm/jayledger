@@ -32,6 +32,16 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }
     item.current_amount,
     item.target_date,
   );
+  const milestoneColor =
+    progressDisplay >= 100
+      ? '#4ADE80'
+      : progressDisplay >= 75
+        ? '#A855F7'
+        : progressDisplay >= 50
+          ? '#06B6D4'
+          : progressDisplay >= 25
+            ? '#F59E0B'
+            : colors.primary;
 
   return (
     <TouchableOpacity
@@ -84,7 +94,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }
 
       <ProgressBar
         progress={progress}
-        color={progress >= 100 ? colors.success : colors.primary}
+        color={milestoneColor}
         backgroundColor={colors.border}
         height={10}
         style={styles.progressWrapperSpaced}
@@ -92,29 +102,12 @@ export const GoalCard: React.FC<GoalCardProps> = ({ item, onPress, onEditPress }
 
       <View style={cardStyles.statsRow}>
         <View style={styles.percentRow}>
-          <Text
-            style={[
-              styles.percentLabel,
-              { color: progress >= 100 ? colors.success : colors.primary },
-            ]}
-          >
+          <Text style={[styles.percentLabel, { color: milestoneColor }]}>
             {progressDisplay}% Complete
           </Text>
           {milestone && (
-            <View
-              style={[
-                styles.milestoneBadge,
-                { backgroundColor: (progress >= 100 ? colors.success : colors.primary) + '1F' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.milestoneText,
-                  { color: progress >= 100 ? colors.success : colors.primary },
-                ]}
-              >
-                {milestone}
-              </Text>
+            <View style={[styles.milestoneBadge, { backgroundColor: milestoneColor + '26' }]}>
+              <Text style={[styles.milestoneText, { color: milestoneColor }]}>{milestone}</Text>
             </View>
           )}
         </View>
