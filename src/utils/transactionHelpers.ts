@@ -120,6 +120,109 @@ export function findRecentDuplicate(
   return null;
 }
 
+export interface SmartSuggestions {
+  categoryIds: string[];
+  defaultGroupId: string | null;
+  amounts: number[];
+  descriptions: string[];
+}
+
+/**
+ * Frequency × Recency weighted suggestions for a payee within a transaction type:
+ * - Last 30 days: 3× · 31–90 days: 2× · older: 1×
+ * - `defaultGroupId` is only set if the top group accounts for ≥ 50% of matching txns.
+ * Matches `jmoney-mac/Jmoney/Support/TransactionHelpers.swift`.
+ */
+export function getSmartSuggestions(
+  transactions: Pick<
+    Transaction,
+    | 'payee_id'
+    | 'type'
+    | 'category_id'
+    | 'group_id'
+    | 'amount'
+    | 'description'
+    | 'transaction_timestamp'
+  >[],
+  payeeId: string,
+  type: string,
+  referenceDate: Date = new Date(),
+): SmartSuggestions {
+  const matching = transactions
+    .filter((tx) => tx.payee_id === payeeId && tx.type === type)
+    .sort((a, b) => b.transaction_timestamp.localeCompare(a.transaction_timestamp));
+
+  if (matching.length === 0) {
+    return { categoryIds: [], defaultGroupId: null, amounts: [], descriptions: [] };
+  }
+
+  const refMs = referenceDate.getTime();
+  const weight = (tx: { transaction_timestamp: string }) => {
+    const ms = Date.parse(tx.transaction_timestamp);
+    if (!Number.isFinite(ms)) return 1;
+    const days = (refMs - ms) / 86_400_000;
+    if (days <= 30) return 3;
+    if (days <= 90) return 2;
+    return 1;
+  };
+
+  const catScores = new Map<string, number>();
+  const grpScores = new Map<string, number>();
+  const grpCounts = new Map<string, number>();
+  const amtScores = new Map<number, number>();
+  const descScores = new Map<string, { label: string; score: number }>();
+
+  for (const tx of matching) {
+    const w = weight(tx);
+    if (tx.category_id && tx.category_id !== 'null') {
+      catScores.set(tx.category_id, (catScores.get(tx.category_id) ?? 0) + w);
+    }
+    if (tx.group_id && tx.group_id !== 'null') {
+      grpScores.set(tx.group_id, (grpScores.get(tx.group_id) ?? 0) + w);
+      grpCounts.set(tx.group_id, (grpCounts.get(tx.group_id) ?? 0) + 1);
+    }
+    if (tx.amount > 0) {
+      amtScores.set(tx.amount, (amtScores.get(tx.amount) ?? 0) + w);
+    }
+    const rawDesc = tx.description?.trim();
+    if (rawDesc) {
+      const key = rawDesc.toLowerCase();
+      const existing = descScores.get(key);
+      if (existing) {
+        existing.score += w;
+      } else {
+        descScores.set(key, { label: rawDesc, score: w }); // matching is newest-first
+      }
+    }
+  }
+
+  const categoryIds = [...catScores.entries()]
+    .sort((a, b) => (b[1] !== a[1] ? b[1] - a[1] : a[0].localeCompare(b[0])))
+    .slice(0, 3)
+    .map(([id]) => id);
+
+  let defaultGroupId: string | null = null;
+  const bestGroup = [...grpScores.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (bestGroup) {
+    const count = grpCounts.get(bestGroup[0]) ?? 0;
+    if (count / matching.length >= 0.5) {
+      defaultGroupId = bestGroup[0];
+    }
+  }
+
+  const amounts = [...amtScores.entries()]
+    .sort((a, b) => (b[1] !== a[1] ? b[1] - a[1] : a[0] - b[0]))
+    .slice(0, 3)
+    .map(([amt]) => amt);
+
+  const descriptions = [...descScores.values()]
+    .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.label.localeCompare(b.label)))
+    .slice(0, 3)
+    .map((entry) => entry.label);
+
+  return { categoryIds, defaultGroupId, amounts, descriptions };
+}
+
 /**
  * Returns the most-recently-used category_id and group_id for a payee
  * (powers zero-AI smart defaults in Add Transaction).

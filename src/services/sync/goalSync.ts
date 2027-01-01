@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { getDb } from '../../db/database';
+import { runInDbTransaction } from '../../db/txLock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isOnline, syncLog } from './baseSync';
 import { STORAGE_KEYS, TABLES } from '../../constants';
@@ -88,7 +89,7 @@ export const syncGoals = async (userId: string) => {
   }
 
   if (goals) {
-    await db.withTransactionAsync(async () => {
+    await runInDbTransaction(db, async () => {
       const pendingRows = await db.getAllAsync<{ id: string }>(
         'SELECT id FROM goals WHERE user_id = ? AND sync_status = 1',
         [userId],
@@ -207,7 +208,7 @@ const pullGoalContributions = async (userId: string) => {
   }
   if (!rows) return;
 
-  await db.withTransactionAsync(async () => {
+  await runInDbTransaction(db, async () => {
     const pendingRows = await db.getAllAsync<{ id: string }>(
       'SELECT id FROM goal_contributions WHERE user_id = ? AND sync_status = 1',
       [userId],

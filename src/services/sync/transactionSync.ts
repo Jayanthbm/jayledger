@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { getDb } from '../../db/database';
+import { runInDbTransaction } from '../../db/txLock';
 import { getUnsyncedTransactions, updateTransactionSyncStatus } from '../../db/queries';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isOnline, syncLog } from './baseSync';
@@ -170,7 +171,7 @@ export const syncTransactions = async (userId: string, isPartial = true) => {
     }
   }
 
-  await db.withTransactionAsync(async () => {
+  await runInDbTransaction(db, async () => {
     const pendingRows = await db.getAllAsync<{ id: string }>(
       'SELECT id FROM transactions WHERE user_id = ? AND sync_status = 1',
       [userId],

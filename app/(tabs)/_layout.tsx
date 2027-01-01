@@ -28,7 +28,7 @@ export default function TabsLayout() {
       >
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label selectedStyle={{ color: selectedColor }}>
-          Dashboard
+          Home
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
@@ -39,7 +39,7 @@ export default function TabsLayout() {
       >
         <NativeTabs.Trigger.Icon sf="arrow.up.arrow.down" md="swap_vert" />
         <NativeTabs.Trigger.Label selectedStyle={{ color: selectedColor }}>
-          Transactions
+          Ledger
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 

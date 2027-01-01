@@ -19,6 +19,14 @@ export const getTransactionsByDateRange = async (
   );
 };
 
+export const getRecentTransactions = async (userId: string, limit = 300) => {
+  const db = getDb();
+  return db.getAllAsync<Transaction>(
+    `SELECT * FROM transactions WHERE user_id = ? AND deleted = 0 ORDER BY transaction_timestamp DESC LIMIT ?`,
+    [userId, limit],
+  );
+};
+
 export const getUnsyncedTransactions = async (userId: string) => {
   const db = getDb();
   return db.getAllAsync<Transaction>(

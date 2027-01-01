@@ -47,6 +47,12 @@ export const useDashboardSync = (userId: string | undefined, onRefresh: () => vo
       if (result === 'synced') {
         setSyncError(null);
         setShowSyncModal(false);
+        const updatedTxSync = await AsyncStorage.getItem(
+          `${STORAGE_KEYS.LAST_SYNC_TRANSACTIONS}${userId}`,
+        );
+        if (updatedTxSync) {
+          setLastSyncTime(getRelativeTime(updatedTxSync));
+        }
         onRefresh();
       } else if (result === 'offline') {
         setSyncError('Internet connection lost.');

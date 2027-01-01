@@ -23,12 +23,6 @@ import {
 } from '@/db/queries';
 import { FlashList, FlashListRef } from '@shopify/flash-list';
 import { FlashListItem } from '@/utils/dataMappers';
-
-const todayYmd = () => {
-  const d = new Date();
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 import { TransactionFilterSelector } from '@/components/transactions/TransactionFilterSelector';
 import { TransactionDateFilterModal } from '@/components/transactions/TransactionDateFilterModal';
 import { TransactionDeleteModal } from '@/components/transactions/TransactionDeleteModal';
@@ -192,8 +186,17 @@ export default function TransactionsScreen() {
     selectedGroups.length > 0;
 
   const [showSearchControls, setShowSearchControls] = useState(false);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
   const undoLockRef = useRef(false);
   const [, setDeleteInFlight] = useState(false);
+
+  const visibleListData = React.useMemo(
+    () =>
+      hiddenIds.size === 0
+        ? listData
+        : listData.filter((item) => item.itemType === 'header' || !hiddenIds.has(item.id)),
+    [listData, hiddenIds],
+  );
 
   useEffect(() => {
     navigation.setOptions({
@@ -340,6 +343,12 @@ export default function TransactionsScreen() {
       if (undoLockRef.current) return;
       undoLockRef.current = true;
       try {
+        // Optimistically show the row again instantly (0ms)
+        setHiddenIds((prev) => {
+          const next = new Set(prev);
+          next.delete(tx.id);
+          return next;
+        });
         await insertOrUpdateTransaction({ ...tx, deleted: 0, sync_status: 1 }, 1);
         syncTransactions(userId, true).catch((err) =>
           logger.error('Auto-sync after undo failed', err),
@@ -360,7 +369,21 @@ export default function TransactionsScreen() {
   const removeTransaction = useCallback(
     async (tx: Transaction, allowUndo: boolean) => {
       if (!session?.user?.id) return;
+      undoLockRef.current = false;
       setDeleteInFlight(true);
+      // Optimistically hide the row immediately (0ms)
+      setHiddenIds((prev) => {
+        const next = new Set(prev);
+        next.add(tx.id);
+        return next;
+      });
+      if (allowUndo) {
+        const userId = session.user.id;
+        showToast('Transaction deleted', 'success', {
+          label: 'Undo',
+          onPress: () => restoreTransaction(tx, userId),
+        });
+      }
       try {
         await deleteTransactionAsync(tx.id, session.user.id);
         syncTransactions(session.user.id, true).catch((err) =>
@@ -369,18 +392,24 @@ export default function TransactionsScreen() {
         // Refresh relevant modules
         DeviceEventEmitter.emit('module_refreshed', { module: 'Dashboard' });
         DeviceEventEmitter.emit('module_refreshed', { module: 'Budgets' });
-        loadData();
-
-        if (allowUndo) {
-          const userId = session.user.id;
-          showToast('Transaction deleted', 'success', {
-            label: 'Undo',
-            onPress: () => restoreTransaction(tx, userId),
+        loadData().finally(() => {
+          setHiddenIds((prev) => {
+            if (!prev.has(tx.id)) return prev;
+            const next = new Set(prev);
+            next.delete(tx.id);
+            return next;
           });
-        } else {
+        });
+
+        if (!allowUndo) {
           showToast('Transaction deleted', 'success');
         }
       } catch (err) {
+        setHiddenIds((prev) => {
+          const next = new Set(prev);
+          next.delete(tx.id);
+          return next;
+        });
         logger.error('Failed to delete transaction', err);
         showToast('Could not delete transaction', 'error');
       } finally {
@@ -398,13 +427,24 @@ export default function TransactionsScreen() {
     [removeTransaction],
   );
 
-  /** Long-press duplicate: opens the add screen pre-filled with the same values. */
+  /** Swipe-right or long-press duplicate: opens Add Transaction pre-filled with today's date. */
   const handleDuplicateTransaction = useCallback(
     (tx: Transaction) => {
-      const { id: _id, created_at: _created, updated_at: _updated, ...rest } = tx;
+      const clone: QuickTransaction = {
+        id: `clone-${tx.id}`,
+        name: tx.category_name || 'Duplicate',
+        type: tx.type,
+        amount: tx.amount,
+        category_id: tx.category_id || undefined,
+        payee_id: tx.payee_id || undefined,
+        description: tx.description || undefined,
+        user_id: tx.user_id,
+        product_link: tx.product_link || undefined,
+        priority: 0,
+      };
       router.push({
         pathname: '/add-transaction',
-        params: { transaction: JSON.stringify({ ...rest, id: undefined, date: todayYmd() }) },
+        params: { quickTransaction: JSON.stringify(clone) },
       });
     },
     [router],
@@ -584,7 +624,7 @@ export default function TransactionsScreen() {
 
         <FlashList
           ref={listRef}
-          data={listData}
+          data={visibleListData}
           renderItem={({ item }: { item: FlashListItem }) => {
             if (item.itemType === 'header') {
               return (
@@ -598,6 +638,7 @@ export default function TransactionsScreen() {
                 onEdit={handleEditTransaction}
                 onDelete={handleDeleteTransaction}
                 onQuickDelete={handleQuickDelete}
+                onDuplicate={handleDuplicateTransaction}
                 onLongPress={handleDuplicateTransaction}
                 onFilterPayee={(id) => id && setSelectedPayees([id])}
                 onFilterCategory={(id) => id && setSelectedCats([id])}

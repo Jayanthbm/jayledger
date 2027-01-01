@@ -73,7 +73,7 @@ export const DashboardRemainingCard = React.memo(
           backgroundColor="rgba(0,0,0,0.05)"
           height={8}
         />
-        <View style={styles.labelsRow}>
+        <View style={styles.labelsStack}>
           <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
             {spentPercent.toFixed(0)}% Spent · {paceLabel}
           </Text>
@@ -109,11 +109,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     fontVariant: ['tabular-nums'],
   },
-  labelsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  labelsStack: {
     marginTop: 8,
+    gap: 4,
   },
   progressLabel: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   deltaRow: { flexDirection: 'row', alignItems: 'center' },

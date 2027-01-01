@@ -1,6 +1,5 @@
-import React, { useCallback, useRef, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useEffect } from 'react';
 import {
-  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -22,7 +21,6 @@ import { DashboardPayDay } from '@/components/dashboard/DashboardPayDay';
 import { DashboardSummaryCard } from '@/components/dashboard/DashboardSummaryCard';
 import { DashboardTopCategories } from '@/components/dashboard/DashboardTopCategories';
 import { DashboardNetWorth } from '@/components/dashboard/DashboardNetWorth';
-import { DashboardMonthInReview } from '@/components/dashboard/DashboardMonthInReview';
 import { DashboardSyncModal } from '@/components/dashboard/DashboardSyncModal';
 import { common } from '@/styles/common';
 import { NativeLoadingIndicator } from '@/components/common';
@@ -41,7 +39,7 @@ export default function DashboardScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, []);
 
-  const { metrics, loading, loadData, refresh, dailyLimitCalc, payDayInfo } = useDashboardData(
+  const { metrics, loading, loadData, dailyLimitCalc, payDayInfo } = useDashboardData(
     session?.user?.id,
   );
   const {
@@ -53,17 +51,6 @@ export default function DashboardScreen() {
     handleInitialSync,
     handleManualSync,
   } = useDashboardSync(session?.user?.id, loadData);
-
-  const [refreshing, setRefreshing] = useState(false);
-
-  const handlePullToRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await refresh();
-    } finally {
-      setRefreshing(false);
-    }
-  }, [refresh]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('module_refreshed', (data: { module: string }) => {
@@ -88,64 +75,34 @@ export default function DashboardScreen() {
           ) : null}
         </TouchableOpacity>
       ),
-      // iOS: use a native bar button item so the system draws the Liquid Glass
-      // circle. Android: keep the custom icon view.
-      ...(Platform.OS === 'ios'
-        ? {
-            unstable_headerRightItems: () => [
-              {
-                type: 'button' as const,
-                label: isPrivacyMode ? 'Show Amounts' : 'Hide Amounts',
-                icon: {
-                  type: 'sfSymbol' as const,
-                  name: (isPrivacyMode ? 'eye.slash' : 'eye') as 'eye',
-                },
-                tintColor: colors.text,
-                accessibilityLabel: isPrivacyMode ? 'Show amounts' : 'Hide amounts',
-                onPress: togglePrivacyMode,
-              },
-              {
-                type: 'button' as const,
-                label: 'Sync',
-                icon: { type: 'sfSymbol' as const, name: 'arrow.clockwise' as const },
-                variant: 'prominent' as const,
-                tintColor: colors.primary,
-                disabled: isSyncing,
-                accessibilityLabel: 'Sync',
-                onPress: handleManualSync,
-              },
-            ],
-          }
-        : {
-            headerRight: () => (
-              <View style={common.flexRowCenterGap4}>
-                <TouchableOpacity
-                  onPress={togglePrivacyMode}
-                  style={common.headerRightBtn}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  accessibilityLabel={isPrivacyMode ? 'Show amounts' : 'Hide amounts'}
-                >
-                  <MaterialIcons
-                    name={isPrivacyMode ? 'visibility-off' : 'visibility'}
-                    size={22}
-                    color={colors.text}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleManualSync}
-                  disabled={isSyncing}
-                  style={common.headerRightBtn}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  {isSyncing ? (
-                    <NativeLoadingIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <MaterialIcons name="refresh" size={24} color={colors.text} />
-                  )}
-                </TouchableOpacity>
-              </View>
-            ),
-          }),
+      headerRight: () => (
+        <View style={common.flexRowCenterGap4}>
+          <TouchableOpacity
+            onPress={togglePrivacyMode}
+            style={common.headerRightBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel={isPrivacyMode ? 'Show amounts' : 'Hide amounts'}
+          >
+            <MaterialIcons
+              name={isPrivacyMode ? 'visibility-off' : 'visibility'}
+              size={20}
+              color={colors.text}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleManualSync}
+            disabled={isSyncing}
+            style={common.headerRightBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            {isSyncing ? (
+              <NativeLoadingIndicator size="small" color={colors.primary} />
+            ) : (
+              <MaterialIcons name="refresh" size={20} color={colors.text} />
+            )}
+          </TouchableOpacity>
+        </View>
+      ),
     });
   }, [
     navigation,
@@ -194,67 +151,56 @@ export default function DashboardScreen() {
         Platform.OS === 'ios' ? styles.bottomIos : styles.bottomAndroid,
       ]}
       showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={handlePullToRefresh}
-          tintColor={colors.textSecondary}
-          colors={[colors.primary]}
-        />
-      }
     >
       {isWide ? (
-        <View style={styles.grid}>
-          <View style={styles.column}>
-            {dailyLimitCard}
-            {remainingCard}
-            {payDayCard}
+        <View style={styles.wideGrid}>
+          <View style={styles.wideRow}>
+            <View style={styles.column}>{dailyLimitCard}</View>
+            <View style={styles.column}>{remainingCard}</View>
           </View>
-          <View style={styles.column}>
-            {topCategoriesCard}
-            <DashboardSummaryCard
-              title="THIS MONTH"
-              subtitle={format(new Date(), 'MMMM')}
-              income={metrics.month.income}
-              expense={metrics.month.expense}
-              prevIncome={metrics.prevMonthComp.income}
-              prevExpense={metrics.prevMonthComp.expense}
-              loading={loading}
-              onPress={() =>
-                router.push({
-                  pathname: '/reports/monthly-summary',
-                  params: { reportType: 'monthlySummary', title: 'Monthly Summary' },
-                })
-              }
-              colors={colors}
-            />
-            <DashboardSummaryCard
-              title="THIS YEAR"
-              subtitle={format(new Date(), 'yyyy')}
-              income={metrics.year.income}
-              expense={metrics.year.expense}
-              prevIncome={metrics.prevYearComp.income}
-              prevExpense={metrics.prevYearComp.expense}
-              loading={loading}
-              onPress={() =>
-                router.push({
-                  pathname: '/reports/yearly-summary',
-                  params: { reportType: 'yearlySummary', title: 'Yearly Summary' },
-                })
-              }
-              colors={colors}
-            />
-            <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
-            <DashboardMonthInReview
-              monthLabel={format(new Date(), 'MMMM yyyy')}
-              income={metrics.month.income}
-              expense={metrics.month.expense}
-              prevExpense={metrics.prevMonthComp.expense}
-              topCategories={metrics.topCategories}
-              colors={colors}
-              loading={loading}
-            />
+          <View style={styles.wideRow}>
+            <View style={styles.column}>{payDayCard}</View>
+            <View style={styles.column}>{topCategoriesCard}</View>
           </View>
+          <View style={styles.wideRow}>
+            <View style={styles.column}>
+              <DashboardSummaryCard
+                title="THIS MONTH"
+                subtitle={format(new Date(), 'MMMM')}
+                income={metrics.month.income}
+                expense={metrics.month.expense}
+                prevIncome={metrics.prevMonthComp.income}
+                prevExpense={metrics.prevMonthComp.expense}
+                loading={loading}
+                onPress={() =>
+                  router.push({
+                    pathname: '/reports/monthly-summary',
+                    params: { reportType: 'monthlySummary', title: 'Monthly Summary' },
+                  })
+                }
+                colors={colors}
+              />
+            </View>
+            <View style={styles.column}>
+              <DashboardSummaryCard
+                title="THIS YEAR"
+                subtitle={format(new Date(), 'yyyy')}
+                income={metrics.year.income}
+                expense={metrics.year.expense}
+                prevIncome={metrics.prevYearComp.income}
+                prevExpense={metrics.prevYearComp.expense}
+                loading={loading}
+                onPress={() =>
+                  router.push({
+                    pathname: '/reports/yearly-summary',
+                    params: { reportType: 'yearlySummary', title: 'Yearly Summary' },
+                  })
+                }
+                colors={colors}
+              />
+            </View>
+          </View>
+          <DashboardNetWorth netWorth={metrics.netWorth} colors={colors} loading={loading} />
         </View>
       ) : (
         <>
@@ -262,15 +208,6 @@ export default function DashboardScreen() {
           {remainingCard}
           {payDayCard}
           {topCategoriesCard}
-          <DashboardMonthInReview
-            monthLabel={format(new Date(), 'MMMM yyyy')}
-            income={metrics.month.income}
-            expense={metrics.month.expense}
-            prevExpense={metrics.prevMonthComp.expense}
-            topCategories={metrics.topCategories}
-            colors={colors}
-            loading={loading}
-          />
           <DashboardSummaryCard
             title="THIS MONTH"
             subtitle={format(new Date(), 'MMMM')}
@@ -325,6 +262,7 @@ const styles = {
   bottomAndroid: { paddingBottom: 60 },
   // Cap the two-column grid so cards keep a readable measure on a 12.9" iPad.
   contentWide: { maxWidth: CONTENT_MAX_WIDTH * 2 + 12, alignSelf: 'center' as const },
-  grid: { flexDirection: 'row' as const, gap: 12, alignItems: 'flex-start' as const },
+  wideGrid: { width: '100%' as const },
+  wideRow: { flexDirection: 'row' as const, gap: 12, alignItems: 'stretch' as const },
   column: { flex: 1 },
 };

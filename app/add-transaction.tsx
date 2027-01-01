@@ -24,7 +24,10 @@ import {
   getPayees,
   insertOrUpdateTransaction,
   getTransactionGroups,
+  getRecentTransactions,
 } from '@/db/queries';
+import { getSmartSuggestions, findRecentDuplicate } from '@/utils/transactionHelpers';
+import { formatCurrency } from '@/utils/formatters';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Category, Payee, Transaction, TransactionGroup, QuickTransaction } from '@/models/types';
@@ -88,6 +91,7 @@ export default function AddTransactionScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [payees, setPayees] = useState<Payee[]>([]);
   const [groups, setGroups] = useState<TransactionGroup[]>([]);
+  const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [showModal, setShowModal] = useState<'Category' | 'Payee' | 'Group' | null>(null);
   const [modalSearch, setModalSearch] = useState('');
 
@@ -106,14 +110,16 @@ export default function AddTransactionScreen() {
   useEffect(() => {
     const loadData = async () => {
       if (!session?.user?.id) return;
-      const [cats, p, g] = await Promise.all([
+      const [cats, p, g, recent] = await Promise.all([
         getCategories(session.user.id),
         getPayees(session.user.id),
         getTransactionGroups(session.user.id),
+        getRecentTransactions(session.user.id, 300),
       ]);
       setCategories(cats);
       setPayees(p);
       setGroups(g);
+      setRecentTransactions(recent);
 
       if (editTx) {
         const cat = cats.find((c) => c.id === editTx.category_id);
@@ -350,6 +356,37 @@ export default function AddTransactionScreen() {
     }
   };
 
+  const smartSuggestions = useMemo(() => {
+    if (!selectedPayee?.id || recentTransactions.length === 0) {
+      return {
+        categoryIds: [] as string[],
+        defaultGroupId: null,
+        amounts: [] as number[],
+        descriptions: [] as string[],
+      };
+    }
+    return getSmartSuggestions(recentTransactions, selectedPayee.id, type);
+  }, [recentTransactions, selectedPayee, type]);
+
+  const suggestedCategories = useMemo(() => {
+    if (smartSuggestions.categoryIds.length < 2) return [];
+    return smartSuggestions.categoryIds
+      .map((id) => categories.find((c) => c.id === id))
+      .filter((c): c is Category => Boolean(c));
+  }, [smartSuggestions.categoryIds, categories]);
+
+  const duplicateMatch = useMemo(() => {
+    const parsedAmount = parseFloat(amount);
+    if (!selectedPayee?.id || !Number.isFinite(parsedAmount) || parsedAmount <= 0) return null;
+    return findRecentDuplicate(recentTransactions, {
+      id: editTx?.id,
+      payee_id: selectedPayee.id,
+      amount: parsedAmount,
+      type,
+      timestampMs: date.getTime(),
+    });
+  }, [recentTransactions, selectedPayee, amount, type, date, editTx]);
+
   const currentIconColor = type === 'Income' ? colors.success : colors.danger;
   const currentIconBg = type === 'Income' ? colors.success + '20' : colors.danger + '20';
 
@@ -394,6 +431,44 @@ export default function AddTransactionScreen() {
                 currentIconColor={currentIconColor}
               />
 
+              {suggestedCategories.length >= 2 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsRow}
+                >
+                  <Text style={[styles.chipLabel, { color: colors.textSecondary }]}>
+                    Categories:
+                  </Text>
+                  {suggestedCategories.map((cat) => {
+                    const active = selectedCategory?.id === cat.id;
+                    return (
+                      <TouchableOpacity
+                        key={cat.id}
+                        style={[
+                          styles.chip,
+                          {
+                            backgroundColor: active ? colors.primary + '20' : colors.card,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
+                        ]}
+                        onPress={() => setSelectedCategory(cat)}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            { color: active ? colors.primary : colors.text },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {cat.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
               <TransactionFormFields
                 amount={amount}
                 setAmount={setAmount}
@@ -405,6 +480,69 @@ export default function AddTransactionScreen() {
                 colors={colors}
                 autoFocus={!editTx}
               />
+
+              {smartSuggestions.amounts.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsRow}
+                >
+                  <Text style={[styles.chipLabel, { color: colors.textSecondary }]}>Amounts:</Text>
+                  {smartSuggestions.amounts.map((amt) => (
+                    <TouchableOpacity
+                      key={amt}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: colors.card, borderColor: colors.border },
+                      ]}
+                      onPress={() => setAmount(String(amt))}
+                    >
+                      <Text style={[styles.chipText, { color: colors.text }]}>
+                        {formatCurrency(amt)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+
+              {smartSuggestions.descriptions.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.chipsRow}
+                >
+                  <Text style={[styles.chipLabel, { color: colors.textSecondary }]}>Notes:</Text>
+                  {smartSuggestions.descriptions.map((desc) => (
+                    <TouchableOpacity
+                      key={desc}
+                      style={[
+                        styles.chip,
+                        styles.descChip,
+                        { backgroundColor: colors.card, borderColor: colors.border },
+                      ]}
+                      onPress={() => setDescription(desc)}
+                    >
+                      <Text style={[styles.chipText, { color: colors.text }]} numberOfLines={1}>
+                        {desc}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+
+              {duplicateMatch && (
+                <View
+                  style={[
+                    styles.dupBanner,
+                    { backgroundColor: colors.danger + '18', borderColor: colors.danger + '40' },
+                  ]}
+                >
+                  <Icon name="warning" size={16} color={colors.danger} />
+                  <Text style={[styles.dupText, { color: colors.danger }]}>
+                    Possible duplicate: {formatCurrency(duplicateMatch.amount)} logged within 5 min.
+                  </Text>
+                </View>
+              )}
 
               {!editTx && (
                 <View style={[styles.locationRow, common.mt12]}>
@@ -493,7 +631,19 @@ export default function AddTransactionScreen() {
               onSearchChange={setModalSearch}
               selectedItemId={selectedPayee?.id}
               onSelect={(item) => {
-                setSelectedPayee(item.id === 'none' ? null : (item as Payee));
+                const nextPayee = item.id === 'none' ? null : (item as Payee);
+                setSelectedPayee(nextPayee);
+                if (!editTx && !quickTx && nextPayee?.id) {
+                  const s = getSmartSuggestions(recentTransactions, nextPayee.id, type);
+                  if (s.categoryIds[0]) {
+                    const cat = categories.find((c) => c.id === s.categoryIds[0]);
+                    if (cat) setSelectedCategory(cat);
+                  }
+                  if (s.defaultGroupId) {
+                    const grp = groups.find((g) => g.id === s.defaultGroupId);
+                    if (grp) setSelectedGroup(grp);
+                  }
+                }
                 setShowModal(null);
               }}
               transactionType={type}
@@ -573,5 +723,45 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 2,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+  },
+  chipLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginRight: 2,
+  },
+  chip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  descChip: {
+    maxWidth: 160,
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  dupBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 6,
+  },
+  dupText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
   },
 });

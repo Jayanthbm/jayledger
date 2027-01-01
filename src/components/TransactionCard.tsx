@@ -26,6 +26,8 @@ interface TransactionCardProps {
   onFilterCategory?: (categoryId: string | null) => void;
   /** Long-press on the row — used for "duplicate this transaction". */
   onLongPress?: (tx: Transaction) => void;
+  /** Swipe-right action — duplicate this transaction as a new entry. */
+  onDuplicate?: (tx: Transaction) => void;
   /** Swipe-action delete that skips the confirmation dialog and offers Undo. */
   onQuickDelete?: (tx: Transaction) => void;
   compact?: boolean;
@@ -39,6 +41,7 @@ export const TransactionCard = React.memo(
     onFilterPayee,
     onFilterCategory,
     onLongPress,
+    onDuplicate,
     onQuickDelete,
     compact = false,
   }: TransactionCardProps) => {
@@ -84,6 +87,26 @@ export const TransactionCard = React.memo(
         logger.error('Failed to manually sync transaction:', err);
       }
     };
+
+    const handleDuplicate = () => {
+      swipeableRef.current?.close();
+      onDuplicate?.(transaction);
+    };
+
+    const renderLeftActions = () => (
+      <View style={styles.leftActionsContainer}>
+        <TouchableOpacity
+          style={[
+            styles.actionButton,
+            styles.leftActionButton,
+            { backgroundColor: colors.success },
+          ]}
+          onPress={handleDuplicate}
+        >
+          <Icon name="content-copy" size={22} color="white" />
+        </TouchableOpacity>
+      </View>
+    );
 
     const renderRightActions = () => (
       <View style={styles.actionsContainer}>
@@ -236,12 +259,14 @@ export const TransactionCard = React.memo(
       cardContent
     );
 
-    if (onEdit || onDelete) {
+    if (onEdit || onDelete || onDuplicate) {
       return (
         <Swipeable
           ref={swipeableRef}
-          renderRightActions={renderRightActions}
+          renderLeftActions={onDuplicate ? renderLeftActions : undefined}
+          renderRightActions={onEdit || onDelete ? renderRightActions : undefined}
           friction={2}
+          leftThreshold={40}
           rightThreshold={40}
         >
           {longPressContent}
@@ -296,6 +321,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     flexShrink: 1,
+  },
+  leftActionsContainer: {
+    flexDirection: 'row',
+    marginVertical: 6,
+    marginLeft: 24,
+  },
+  leftActionButton: {
+    marginLeft: 0,
+    marginRight: 8,
   },
   actionsContainer: {
     flexDirection: 'row',

@@ -255,6 +255,7 @@ export default function BudgetsScreen() {
     init();
 
     const subscription = DeviceEventEmitter.addListener('module_refreshed', () => {
+      init();
       loadData();
     });
 
