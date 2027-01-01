@@ -62,7 +62,7 @@ To avoid packaging native libraries for unused architectures (e.g. 32-bit arm, x
 
 All builds are generated locally on macOS and installed manually (no Play Store `.aab` distribution):
 
-- **Target devices:** Galaxy S24 Ultra (`arm64-v8a`), Galaxy Watch Ultra 1 (`arm64-v8a`), MacBook Air M1 (`arm64`).
+- **Target devices:** Galaxy S24 Ultra & OnePlus Nord (`arm64-v8a`), Galaxy Watch Ultra 1 (`armeabi-v7a`), MacBook Air M1 (`arm64`).
 - **Build `.apk` (not `.aab`)** with R8 + resource shrinking + `arm64-v8a` ABI split enabled.
 
 ### Extra Size-Reduction Plan for Manual APKs
