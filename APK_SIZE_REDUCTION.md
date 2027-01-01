@@ -58,9 +58,29 @@ To avoid packaging native libraries for unused architectures (e.g. 32-bit arm, x
 
 ---
 
-## Recommendations for Play Store Deployment
+## Distribution Note (Sideloaded from Mac — No Play Store)
 
-For Google Play Store distribution, generate an **Android App Bundle (.aab)** instead of a single APK:
+All builds are generated locally on macOS and installed manually (no Play Store `.aab` distribution):
 
-1. Run `./gradlew bundleRelease` in the `android/` directory.
-2. The Play Store automatically serves optimized, split APKs to devices, reducing download sizes even further.
+- **Target devices:** Galaxy S24 Ultra (`arm64-v8a`), Galaxy Watch Ultra 1 (`arm64-v8a`), MacBook Air M1 (`arm64`).
+- **Build `.apk` (not `.aab`)** with R8 + resource shrinking + `arm64-v8a` ABI split enabled.
+
+### Extra Size-Reduction Plan for Manual APKs
+
+#### `jayledger` (RN Android)
+
+1. **Already applied:** R8 minify, resource shrinking, PNG crunching, `arm64-v8a`-only ABI split (`~40.2 MB`).
+2. **Disable unused Fresco GIF module** in `android/gradle.properties`: `expo.gif.enabled=false` (saves native image-decoder bloat if you don't render GIFs via `<Image>`).
+3. **Disable unused `expo-image` / dev client flags** in release builds: ensure `EX_DEV_CLIENT_NETWORK_INSPECTOR=false` when building release.
+4. **Compress bundled native libs (`expo.useLegacyPackaging=true`)** — optional: shrinks the `.apk` file size on disk further (trades slightly slower install/unpack for a smaller APK file).
+
+#### `JmoneyWear` (Wear OS)
+
+1. **Already applied:** `isMinifyEnabled = true`, `isShrinkResources = true`, `debugImplementation` for `compose.ui.tooling` & `wear.tiles.tooling`.
+2. **Add `arm64-v8a` ABI filter** in `app/build.gradle.kts` (`defaultConfig { ndk { abiFilters += "arm64-v8a" } }`) so Watch APKs don't bundle x86/32-bit native `.so` files (safe for Galaxy Watch Ultra 1).
+3. **Limit language resources** (`resourceConfigurations += "en"`) in `defaultConfig` to strip unused AndroidX/Play Services translations from the APK.
+
+#### `jmoney-mac` (macOS)
+
+1. **Release build on Apple Silicon only** (`ARCHS=arm64`, `ONLY_ACTIVE_ARCH=YES` for local M1 builds) avoids building an `x86_64` Universal slice and roughly halves the `.app` binary size.
+2. Standard Xcode Release settings already handle `-O` optimization, dead-code stripping, and symbol stripping.
