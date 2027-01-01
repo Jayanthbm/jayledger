@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Text, StyleSheet, Dimensions } from 'react-native';
+import {
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
 import { useTheme } from '@/store/ThemeContext';
 import { useAuth } from '@/store/AuthContext';
 import Icon from '@expo/vector-icons/MaterialIcons';
@@ -17,9 +24,8 @@ import { getCategories, toggleCategoryLivingCost } from '@/db/queries';
 import { Category } from '@/models/types';
 import { NativeLoadingIndicator } from '@/components/common';
 
-const { width } = Dimensions.get('window');
-
 export default function LivingCostsReportScreen() {
+  const { width } = useWindowDimensions();
   const navigation = useNavigation();
   const { title = 'Living Costs', reportType } = useLocalSearchParams<{
     title: string;
