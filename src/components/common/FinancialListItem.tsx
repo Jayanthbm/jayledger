@@ -16,7 +16,7 @@ export interface FinancialListItemProps {
   rightBottomNode?: React.ReactNode;
   onPress?: () => void;
   onIconPress?: () => void;
-  containerStyle?: ViewStyle;
+  containerStyle?: ViewStyle | (ViewStyle | false | undefined)[];
   compact?: boolean;
   children?: React.ReactNode; // For progress bars or extra rows
 }

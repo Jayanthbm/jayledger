@@ -16,6 +16,8 @@ interface ReportListItemProps {
   colors: ThemeColors;
   onPress: () => void;
   showTrends?: boolean;
+  grouped?: boolean;
+  isLast?: boolean;
 }
 
 export const ReportListItem: React.FC<ReportListItemProps> = ({
@@ -26,6 +28,8 @@ export const ReportListItem: React.FC<ReportListItemProps> = ({
   colors,
   onPress,
   showTrends = true,
+  grouped = false,
+  isLast = false,
 }) => {
   const amount = item.amount || item.totalAmount || 0;
   const progressPercent = (amount / (totalAmount || 1)) * 100;
@@ -120,7 +124,18 @@ export const ReportListItem: React.FC<ReportListItemProps> = ({
       amountText={formatCurrency(amount)}
       amountColor={isIncome ? colors.success : colors.danger}
       onPress={onPress}
-      containerStyle={styles.reportItemContainer}
+      compact={grouped}
+      containerStyle={
+        grouped
+          ? [
+              styles.groupedItemContainer,
+              !isLast && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: colors.border,
+              },
+            ]
+          : styles.reportItemContainer
+      }
     >
       {!isGroup && (
         <View style={styles.progressContainer}>
@@ -145,6 +160,16 @@ ReportListItem.displayName = 'ReportListItem';
 const styles = StyleSheet.create({
   reportItemContainer: {
     marginBottom: 12,
+  },
+  groupedItemContainer: {
+    borderRadius: 0,
+    borderWidth: 0,
+    marginVertical: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    elevation: 0,
+    shadowOpacity: 0,
+    backgroundColor: 'transparent',
   },
   progressContainer: {
     flexDirection: 'row',

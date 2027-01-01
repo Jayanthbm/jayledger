@@ -107,6 +107,13 @@ const reportsList = [
     view: 'netWorthTrend',
     color: '#14b8a6',
   },
+  {
+    title: 'Custom Range Summary',
+    description: 'Last 3M, 6M, FY or custom dates',
+    icon: 'date-range',
+    view: 'customRange',
+    color: '#f97316',
+  },
 ];
 
 export default function ReportsScreen() {
@@ -245,6 +252,9 @@ export default function ReportsScreen() {
                       break;
                     case 'netWorthTrend':
                       screen = 'reports/net-worth-trend';
+                      break;
+                    case 'customRange':
+                      screen = 'reports/custom-range';
                       break;
                     default:
                       screen = 'reports/category-overview';

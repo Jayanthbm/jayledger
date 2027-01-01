@@ -73,33 +73,36 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
   };
 
   if (isSummary && summaryMetrics) {
+    const isSaved = (summaryMetrics.saved || 0) >= 0;
     return (
-      <View style={styles.summaryGrid}>
-        <View
-          style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <View style={[styles.summaryIconBox, { backgroundColor: colors.success + '15' }]}>
-            <Icon name="trending-up" size={24} color={colors.success} />
-          </View>
-          <View style={styles.summaryTextColumn}>
+      <View style={styles.summaryCompactWrap}>
+        <View style={styles.summaryCompactRow}>
+          <View
+            style={[
+              styles.summaryCompactBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.labelRow}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>INCOME</Text>
+              <Text style={[styles.summaryLabelCompact, { color: colors.textSecondary }]}>
+                INCOME
+              </Text>
               {renderTrend(summaryMetrics.incomeDiff || 0, true, summaryMetrics.prevIncome)}
             </View>
             <Text style={[styles.summaryValue, { color: colors.success }]}>
               {formatCurrency(summaryMetrics.income)}
             </Text>
           </View>
-        </View>
-        <View
-          style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <View style={[styles.summaryIconBox, { backgroundColor: colors.danger + '15' }]}>
-            <Icon name="trending-down" size={24} color={colors.danger} />
-          </View>
-          <View style={styles.summaryTextColumn}>
+          <View
+            style={[
+              styles.summaryCompactBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.labelRow}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>EXPENSE</Text>
+              <Text style={[styles.summaryLabelCompact, { color: colors.textSecondary }]}>
+                EXPENSE
+              </Text>
               {renderTrend(summaryMetrics.expenseDiff || 0, false, summaryMetrics.prevExpense)}
             </View>
             <Text style={[styles.summaryValue, { color: colors.danger }]}>
@@ -108,51 +111,23 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
           </View>
         </View>
         <View
-          style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[
+            styles.summaryNetCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
         >
-          <View
-            style={[
-              styles.summaryIconBox,
-              {
-                backgroundColor:
-                  (summaryMetrics.saved || 0) >= 0 ? colors.primary + '15' : colors.danger + '15',
-              },
-            ]}
+          <Text style={[styles.summaryLabelCompact, { color: colors.textSecondary }]}>
+            {isSaved ? 'NET SAVED' : 'DEFICIT'}
+          </Text>
+          <Text
+            style={[styles.summaryNetValue, { color: isSaved ? colors.success : colors.danger }]}
           >
-            <Icon
-              name={(summaryMetrics.saved || 0) >= 0 ? 'account-balance-wallet' : 'warning'}
-              size={24}
-              color={(summaryMetrics.saved || 0) >= 0 ? colors.primary : colors.danger}
-            />
-          </View>
-          <View style={styles.summaryTextColumn}>
-            <View style={styles.labelRow}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-                {(summaryMetrics.saved || 0) >= 0 ? 'SAVED' : 'DEFICIT'}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.summaryValue,
-                { color: (summaryMetrics.saved || 0) >= 0 ? colors.primary : colors.danger },
-              ]}
-            >
-              {formatCurrency(summaryMetrics.saved || 0)}
-            </Text>
-          </View>
-        </View>
-        <View
-          style={[styles.summaryBox, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <View style={[styles.summaryIconBox, { backgroundColor: colors.textSecondary + '15' }]}>
-            <Icon name="pie-chart" size={24} color={colors.textSecondary} />
-          </View>
-          <View style={styles.summaryTextColumn}>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>SPENT</Text>
-            <Text style={[styles.summaryValue, { color: colors.text }]}>
-              {String(summaryMetrics.spentPercent?.toFixed(1) || '0.0')}%
-            </Text>
-          </View>
+            {isSaved ? '+' : ''}
+            {formatCurrency(summaryMetrics.saved || 0)}
+          </Text>
+          <Text style={[styles.summarySpentSub, { color: colors.textSecondary }]}>
+            {String(summaryMetrics.spentPercent?.toFixed(1) || '0.0')}% of income spent
+          </Text>
         </View>
       </View>
     );
@@ -194,29 +169,44 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   summaryAmount: { fontSize: 36, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  summaryGrid: {
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    gap: 16,
+  summaryCompactWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 12,
   },
-  summaryBox: {
-    width: '100%',
-    padding: 18,
-    borderRadius: 24,
+  summaryCompactRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.5,
+    gap: 12,
   },
-  summaryIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  summaryTextColumn: {
+  summaryCompactBox: {
     flex: 1,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  summaryNetCard: {
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  summaryLabelCompact: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  summaryNetValue: {
+    fontSize: 24,
+    fontWeight: '800',
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  summarySpentSub: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   labelRow: {
     flexDirection: 'row',

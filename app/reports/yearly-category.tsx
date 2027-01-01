@@ -109,18 +109,33 @@ export default function YearlyCategoryReportScreen() {
               onOpenConfig={() => {}}
             />
           ) : (
-            report.sortedData.map((item, idx) => (
-              <ReportListItem
-                key={idx}
-                item={item}
-                type={report.type}
-                totalAmount={report.totalAmount}
-                isDark={isDark}
-                colors={colors}
-                onPress={() => report.handleDrillDown(item)}
-                showTrends={report.showTrends}
-              />
-            ))
+            <View
+              style={[
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  overflow: 'hidden',
+                  marginBottom: 24,
+                },
+              ]}
+            >
+              {report.sortedData.map((item, idx) => (
+                <ReportListItem
+                  key={idx}
+                  item={item}
+                  type={report.type}
+                  totalAmount={report.totalAmount}
+                  isDark={isDark}
+                  colors={colors}
+                  onPress={() => report.handleDrillDown(item)}
+                  showTrends={report.showTrends}
+                  grouped
+                  isLast={idx === report.sortedData.length - 1}
+                />
+              ))}
+            </View>
           )}
         </ScrollView>
       )}

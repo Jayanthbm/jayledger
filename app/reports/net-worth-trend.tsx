@@ -130,157 +130,165 @@ export default function NetWorthTrendScreen() {
   }
 
   return (
-    <ScrollView
-      style={[common.flex1, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-    >
-      {/* Range Selector (matches SegmentedControl look of other reports) */}
-      <View
-        style={[styles.segmentedBar, { backgroundColor: colors.card, borderColor: colors.border }]}
-      >
-        {RANGES.map((r) => {
-          const active = range === r;
-          return (
-            <TouchableOpacity
-              key={r}
-              onPress={() => setRange(r)}
-              style={[styles.segmentItem, active && { backgroundColor: colors.primary }]}
-            >
-              <Text
-                style={[styles.segmentText, { color: active ? '#FFFFFF' : colors.textSecondary }]}
-              >
-                {r === 'ALL' ? 'All' : r}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Centered Hero Total (matches other report screens) */}
-      <View style={styles.heroBanner}>
-        <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>CURRENT NET WORTH</Text>
-        <Text
+    <View style={[common.flex1, { backgroundColor: colors.background }]}>
+      {/* Pinned Range Selector */}
+      <View style={styles.pinnedHeader}>
+        <View
           style={[
-            styles.headlineValue,
-            { color: latestBalance >= 0 ? colors.success : colors.danger },
+            styles.segmentedBar,
+            { backgroundColor: colors.card, borderColor: colors.border },
           ]}
         >
-          {maskValue(formatCurrency(latestBalance))}
-        </Text>
-        <Text
-          style={[styles.deltaText, { color: rangeDelta >= 0 ? colors.success : colors.danger }]}
-        >
-          {rangeDelta >= 0 ? '+' : ''}
-          {maskValue(formatCurrency(rangeDelta))} over {range === 'ALL' ? 'all time' : range}
-        </Text>
+          {RANGES.map((r) => {
+            const active = range === r;
+            return (
+              <TouchableOpacity
+                key={r}
+                onPress={() => setRange(r)}
+                style={[styles.segmentItem, active && { backgroundColor: colors.primary }]}
+              >
+                <Text
+                  style={[styles.segmentText, { color: active ? '#FFFFFF' : colors.textSecondary }]}
+                >
+                  {r === 'ALL' ? 'All' : r}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
-      {/* Pure-View Bar Trend Chart (zero native deps) */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        {selectedPoint && (
-          <View style={styles.selectedHeader}>
-            <Text style={[styles.selectedLabel, { color: colors.text }]}>
-              {selectedPoint.label}
-            </Text>
-            <Text
-              style={[
-                styles.selectedBalance,
-                { color: selectedPoint.balance >= 0 ? colors.success : colors.danger },
-              ]}
-            >
-              {maskValue(formatCurrency(selectedPoint.balance))}
-            </Text>
-          </View>
-        )}
-
-        {visiblePoints.length === 0 ? (
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            No transactions yet to plot net worth history.
-          </Text>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={styles.chartRow}>
-              {visiblePoints.map((pt) => {
-                const ratio = Math.max(0.06, Math.abs(pt.balance) / maxAbs);
-                const height = Math.round(ratio * 130);
-                const isSelected = selectedPoint?.ym === pt.ym;
-                const barColor = pt.balance >= 0 ? colors.success : colors.danger;
-                return (
-                  <TouchableOpacity
-                    key={pt.ym}
-                    style={styles.barCol}
-                    onPress={() => setSelectedYm(pt.ym)}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.bar,
-                          {
-                            height,
-                            backgroundColor: barColor,
-                            opacity: isSelected ? 1 : 0.45,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text
-                      style={[
-                        styles.barLabel,
-                        { color: isSelected ? colors.text : colors.textSecondary },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {pt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-        )}
-      </View>
-
-      {/* Monthly Breakdown List */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Monthly Breakdown</Text>
-        {[...visiblePoints].reverse().map((pt, idx) => (
-          <View
-            key={pt.ym}
+      <ScrollView style={common.flex1} contentContainerStyle={styles.content}>
+        {/* Centered Hero Total (matches other report screens) */}
+        <View style={styles.heroBanner}>
+          <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>CURRENT NET WORTH</Text>
+          <Text
             style={[
-              styles.row,
-              idx < visiblePoints.length - 1 && {
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              },
+              styles.headlineValue,
+              { color: latestBalance >= 0 ? colors.success : colors.danger },
             ]}
           >
-            <View>
-              <Text style={[styles.rowMonth, { color: colors.text }]}>{pt.label}</Text>
+            {maskValue(formatCurrency(latestBalance))}
+          </Text>
+          <Text
+            style={[styles.deltaText, { color: rangeDelta >= 0 ? colors.success : colors.danger }]}
+          >
+            {rangeDelta >= 0 ? '+' : ''}
+            {maskValue(formatCurrency(rangeDelta))} over {range === 'ALL' ? 'all time' : range}
+          </Text>
+        </View>
+
+        {/* Pure-View Bar Trend Chart (zero native deps) */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {selectedPoint && (
+            <View style={styles.selectedHeader}>
+              <Text style={[styles.selectedLabel, { color: colors.text }]}>
+                {selectedPoint.label}
+              </Text>
               <Text
                 style={[
-                  styles.rowDelta,
-                  { color: pt.monthlyNet >= 0 ? colors.success : colors.danger },
+                  styles.selectedBalance,
+                  { color: selectedPoint.balance >= 0 ? colors.success : colors.danger },
                 ]}
               >
-                {pt.monthlyNet >= 0 ? '+' : ''}
-                {maskValue(formatCurrency(pt.monthlyNet))} this month
+                {maskValue(formatCurrency(selectedPoint.balance))}
               </Text>
             </View>
-            <Text
-              style={[styles.rowBalance, { color: pt.balance >= 0 ? colors.text : colors.danger }]}
-            >
-              {maskValue(formatCurrency(pt.balance))}
+          )}
+
+          {visiblePoints.length === 0 ? (
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              No transactions yet to plot net worth history.
             </Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.chartRow}>
+                {visiblePoints.map((pt) => {
+                  const ratio = Math.max(0.06, Math.abs(pt.balance) / maxAbs);
+                  const height = Math.round(ratio * 130);
+                  const isSelected = selectedPoint?.ym === pt.ym;
+                  const barColor = pt.balance >= 0 ? colors.success : colors.danger;
+                  return (
+                    <TouchableOpacity
+                      key={pt.ym}
+                      style={styles.barCol}
+                      onPress={() => setSelectedYm(pt.ym)}
+                      activeOpacity={0.75}
+                    >
+                      <View style={styles.barTrack}>
+                        <View
+                          style={[
+                            styles.bar,
+                            {
+                              height,
+                              backgroundColor: barColor,
+                              opacity: isSelected ? 1 : 0.45,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          styles.barLabel,
+                          { color: isSelected ? colors.text : colors.textSecondary },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {pt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          )}
+        </View>
+
+        {/* Monthly Breakdown List */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Monthly Breakdown</Text>
+          {[...visiblePoints].reverse().map((pt, idx) => (
+            <View
+              key={pt.ym}
+              style={[
+                styles.row,
+                idx < visiblePoints.length - 1 && {
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.border,
+                },
+              ]}
+            >
+              <View>
+                <Text style={[styles.rowMonth, { color: colors.text }]}>{pt.label}</Text>
+                <Text
+                  style={[
+                    styles.rowDelta,
+                    { color: pt.monthlyNet >= 0 ? colors.success : colors.danger },
+                  ]}
+                >
+                  {pt.monthlyNet >= 0 ? '+' : ''}
+                  {maskValue(formatCurrency(pt.monthlyNet))} this month
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.rowBalance,
+                  { color: pt.balance >= 0 ? colors.text : colors.danger },
+                ]}
+              >
+                {maskValue(formatCurrency(pt.balance))}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 16, paddingBottom: 40 },
+  pinnedHeader: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  content: { padding: 16, paddingTop: 10, gap: 16, paddingBottom: 40 },
   card: {
     borderRadius: 18,
     borderWidth: 1,

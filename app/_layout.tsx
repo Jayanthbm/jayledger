@@ -359,6 +359,12 @@ function RootLayoutNav() {
             headerShown: true,
           }}
         />
+        <Stack.Screen
+          name="reports/custom-range"
+          options={{
+            headerShown: true,
+          }}
+        />
       </Stack>
       <NativeKeyboardToolbar />
     </>
