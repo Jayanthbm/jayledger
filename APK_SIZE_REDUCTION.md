@@ -84,3 +84,11 @@ All builds are generated locally on macOS and installed manually (no Play Store 
 
 1. **Release build on Apple Silicon only** (`ARCHS=arm64`, `ONLY_ACTIVE_ARCH=YES` for local M1 builds) avoids building an `x86_64` Universal slice and roughly halves the `.app` binary size.
 2. Standard Xcode Release settings already handle `-O` optimization, dead-code stripping, and symbol stripping.
+
+#### `jayledger` (iOS & iPadOS — iPhone 12 mini / iPad 9th gen)
+
+1. **Already applied:** `USE_HERMES = true` and `arm64`-only device builds.
+2. **In `ios/Podfile.properties.json`:**
+   - `"expo-image.disable-libdav1d": "true"` (drops the bundled AV1 software decoder from `expo-image`).
+   - `"EX_DEV_CLIENT_NETWORK_INSPECTOR": "false"` (disables dev network inspector).
+3. Run `cd ios && pod install` once before building the Release iOS/iPadOS build.
