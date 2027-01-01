@@ -155,6 +155,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     width: 35,
+    fontVariant: ['tabular-nums'],
   },
   logoImage: {
     width: 32,
@@ -181,5 +182,6 @@ const styles = StyleSheet.create({
   trendText: {
     fontSize: 11,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
 });

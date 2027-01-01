@@ -41,5 +41,6 @@ const styles = StyleSheet.create({
   headerTotal: {
     fontSize: 13,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
 });

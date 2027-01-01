@@ -61,7 +61,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   summaryDate: { fontSize: 13, fontWeight: 'bold', flex: 1.2 },
-  summaryAmount: { fontSize: 16, fontWeight: 'bold', flex: 1, textAlign: 'right' },
+  summaryAmount: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    flex: 1,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
   centerActions: {
     flexDirection: 'row',
     alignItems: 'center',

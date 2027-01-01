@@ -88,5 +88,6 @@ const styles = StyleSheet.create({
   dayText: {
     fontSize: 14,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
 });

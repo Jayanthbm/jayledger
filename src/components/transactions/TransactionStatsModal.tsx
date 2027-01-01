@@ -79,6 +79,7 @@ const styles = StyleSheet.create({
   statsValue: {
     fontSize: 14,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   statsValueLarge: {
     fontSize: 18,

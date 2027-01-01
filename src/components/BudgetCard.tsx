@@ -162,6 +162,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginLeft: 8,
     textAlign: 'right',
+    fontVariant: ['tabular-nums'],
   },
   progressContainer: {
     marginBottom: 20,
@@ -183,6 +184,7 @@ const styles = StyleSheet.create({
   percentageText: {
     fontSize: 12,
     fontWeight: 'bold',
+    fontVariant: ['tabular-nums'],
   },
   footer: {
     borderTopWidth: 1,
@@ -191,6 +193,7 @@ const styles = StyleSheet.create({
   adviceText: {
     fontSize: 15,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   dayMarker: {
     position: 'absolute',

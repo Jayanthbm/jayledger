@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     opacity: 0.7,
   },
-  summaryAmount: { fontSize: 36, fontWeight: '800' },
+  summaryAmount: { fontSize: 36, fontWeight: '800', fontVariant: ['tabular-nums'] },
   summaryGrid: {
     paddingHorizontal: 20,
     paddingVertical: 24,
@@ -232,10 +232,12 @@ const styles = StyleSheet.create({
   trendText: {
     fontSize: 10,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   summaryValue: {
     fontSize: 18,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   totalRow: {
     flexDirection: 'row',
