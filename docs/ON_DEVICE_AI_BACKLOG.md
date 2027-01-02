@@ -1,62 +1,61 @@
-# On-Device AI Backlog (Post-`4.0.0`)
+# On-Device AI Plan — `4.0.0` (Galaxy S24 Ultra + MacBook Air M1)
 
-> Status: **Planned / Backlog** (feature-gated scaffolding wrappers already exist; no UI wired yet)  
-> Goal: Keep all financial data **100% on-device** — zero cloud API keys, zero server cost, zero data leaving the device.
+> Status: **Approved for `4.0.0` (15 / 24 selected)**  
+> Goal: **100% on-device** — zero cloud API keys, zero server cost, zero data leaving the device.  
+> **Visibility rule:** Completely hidden when unavailable (OnePlus Nord, iPhone 12 mini, iPad 9th gen, Galaxy Watch Ultra).
 
 ---
 
 ## Target Device Matrix
 
-| Device                   | Platform / App                 | On-Device Engine                              | Status                                                         |
-| :----------------------- | :----------------------------- | :-------------------------------------------- | :------------------------------------------------------------- |
-| **Galaxy S24 Ultra**     | `jayledger` (Android)          | Gemini Nano (`expo-ai` / ML Kit Prompt API)   | Planned (wrapper in `src/services/aiService.ts`)               |
-| **MacBook Air M1**       | `jmoney-mac` (macOS 15+ / 26+) | Apple Intelligence (`FoundationModels`)       | Planned (wrapper in `Jmoney/Services/OnDeviceAIService.swift`) |
-| **iPhone 12 mini**       | `jayledger` (iOS)              | None (not supported)                          | Silently hidden via runtime availability check                 |
-| **iPad 9th gen**         | `jayledger` (iOS)              | None (not supported)                          | Silently hidden via runtime availability check                 |
-| **Galaxy Watch Ultra 1** | `JmoneyWear` (Wear OS)         | None (uses lightweight local keyword matcher) | Intentionally excluded                                         |
+| Device                   | Platform / App           | On-Device Engine                                |
+| :----------------------- | :----------------------- | :---------------------------------------------- |
+| **Galaxy S24 Ultra**     | `jayledger` (Android)    | Gemini Nano (`expo-ai` / ML Kit Prompt API)     |
+| **MacBook Air M1**       | `jmoney-mac` (macOS 26+) | Apple Intelligence (`FoundationModels`)         |
+| **OnePlus Nord**         | `jayledger` (Android)    | Hidden (`isAvailable === false`)                |
+| **iPhone 12 mini**       | `jayledger` (iOS)        | Hidden (`isAvailable === false`)                |
+| **iPad 9th gen**         | `jayledger` (iOS)        | Hidden (`isAvailable === false`)                |
+| **Galaxy Watch Ultra 1** | `JmoneyWear` (Wear OS)   | Excluded (lightweight local voice matcher only) |
 
 ---
 
-## Planned Features (Priority Order)
+## Approved Features (15 / 24)
 
-### 1. Natural-Language Quick Entry _(Top Pick)_
+### Round 1 (8 / 12)
 
-- **Input example:** `"coffee 180 starbucks"`, `"uber 420 airport yesterday"`, `"salary 85000"`
-- **Output:** Structured JSON pre-filling `amount`, `type` (`Expense` / `Income`), `payee`, `category`, `description`, and `date` in Add Transaction.
-- **Fallback:** Deterministic local parser (amount regex + payee/category keyword match) when on-device AI is unavailable.
+- [x] **1. Natural-Language Quick Entry** — `"coffee 180 starbucks yesterday"` → pre-fills amount, type, payee, category, note, date (always requires confirmation).
+- [ ] ~~**2. Paste Bank / UPI SMS → Auto-Fill Transaction**~~ _(No)_
+- [x] **3. Unseen Merchant / Note → Category Suggestion** — runs only when Frequency × Recency has no history match.
+- [ ] ~~**4. Clean Up Messy Transaction Notes**~~ _(No)_
+- [ ] ~~**5. Receipt / Bill Text → Fill Transaction (Local OCR + AI)**~~ _(No)_
+- [x] **6. Home Spending Insight Card** — 1–2 sentence insight from pre-computed SQLite totals, cached per day/sync.
+- [x] **7. Report Recap** — 2–3 concise takeaways inside Monthly / Yearly / Custom Range Summary reports.
+- [x] **8. Natural-Language Search → Ledger Filters** — `"food over 500 last month"` → structured SQLite filters (date range, category, payee, min/max amount).
+- [x] **9. Natural-Language Q&A Over Pre-Computed Summaries** — prompt box in Reports querying compact SQLite summary JSON only.
+- [ ] ~~**10. Budget Limit Suggestion**~~ _(No)_
+- [x] **11. Goal Feasibility Check** — 1-line check comparing `Save ₹X/mo` vs. average monthly net savings.
+- [x] **12. Duplicate Payee / Category Detector (Suggestions Only)** — lists near-duplicates in Settings → Sync Health (never auto-merges).
 
-### 2. Smart Category & Payee Auto-Suggestion (Upgrade)
+### Round 2 (6 / 10)
 
-- Currently implemented deterministically on both RN and Mac using **Frequency × Recency** history.
-- Optional AI upgrade: use on-device model only for **unseen merchants / descriptions** where local history has zero matches (matching strictly against the user's existing local category list).
-
-### 3. Plain-English Spending Insights
-
-- Pass **pre-computed SQLite totals** (never ask the small model to do arithmetic!) to generate 1–2 concise sentences on Dashboard/Reports:
-  - e.g., _"You spent 18% less on Dining than last month. Commute is on pace to cross ₹2,000 by day 26."_
-- Cache insight per day/sync so the model only runs once per meaningful change.
-
----
-
-## Implementation Requirements
-
-### Galaxy S24 Ultra (`jayledger` Android)
-
-1. Install `expo-ai` (or verify ML Kit Prompt API Expo module compatibility with Expo SDK 59+).
-2. Bump Android `minSdkVersion` from `24` → `26+` (check `android/gradle.properties` / `app.json` plugin config).
-3. Wire runtime availability check (`isOnDeviceAIAvailable()`) so non-supported devices (OnePlus Nord, iPhone 12 mini, iPad 9th gen) silently hide the AI button without warnings or errors.
-4. Keep APK sideload size impact minimal — confirm Gemini Nano runs via AICore system service (model weights stay outside the APK).
-
-### MacBook Air M1 (`jmoney-mac`)
-
-1. Guard all `FoundationModels` calls behind `#if canImport(FoundationModels)` and runtime availability (`SystemLanguageModel.default.isAvailable`).
-2. Wire natural-language quick entry into the Menu Bar Quick Add panel (`⌥⌘N`) and `TransactionEditorView`.
-3. Add a Dashboard insight banner (hidden automatically when Apple Intelligence is disabled or unavailable).
+- [x] **13. End-of-Month Forecast ("Where You'll Land")** — 1-line pace forecast on Home from SQLite totals.
+- [x] **14. Anomaly / Unusual Spend Flag** — subtle note if an expense is unusually high vs. 90-day category average.
+- [ ] ~~**15. Recurring / Subscription Pattern Detector**~~ _(No)_
+- [x] **16. Top Savings Opportunities (Cutback Ideas)** — 1–2 practical tweaks from top growing categories over 3M.
+- [ ] ~~**17. Living Cost vs. Discretionary Split Summary**~~ _(No)_
+- [ ] ~~**18. Payday / Runway Summary**~~ _(No)_
+- [x] **19. Voice → Natural-Language Quick Entry (S24 Ultra Mic)** — Android speech recognizer → on-device AI pre-fill in Add Transaction.
+- [x] **20. Smart Daily Reminder Summary (AI Tone)** — natural phrasing over pre-computed daily totals.
+- [ ] ~~**21. Financial Year (Apr–Mar) Tax / Summary Digest**~~ _(No)_
+- [x] **22. Settings → On-Device AI Status & Master Toggle** — shows engine status + single On/Off toggle (hidden on non-AI devices).
+- [x] **23. "Creeping Spend" 3-Month Streak Alert** — flags any category that increased 3 months in a row inside the Home Insight card.
+- [ ] ~~**24. Quick Ask Box in Mac Menu Bar (`₹` Icon)**~~ _(No)_
 
 ---
 
-## Out of Scope / Guardrails
+## Guardrails
 
 - No cloud LLM calls or API keys.
-- Never allow the model to auto-save a transaction — always pre-fill and require explicit user confirmation.
-- Never ask the model to sum or calculate currency totals (always compute in SQLite/GRDB first).
+- Never auto-save transactions or auto-merge payees/categories.
+- Never ask the model to do arithmetic — SQLite/GRDB always computes totals first.
+- All AI UI is completely hidden when `isAvailable` is `false` or the master toggle is OFF.
